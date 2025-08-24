@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InjexSMART Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+    <script>
+        MathJax = {
+          tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']]
+          },
+          svg: {
+            fontCache: 'global'
+          }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-gradient-start: #eef2f6;
+            --bg-gradient-end: #e2e8f0;
+            --bg-section: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #3b82f6;
+            --accent-primary: #2563eb;
+            --accent-secondary: #1d4ed8;
+            --border-light: #cbd5e1;
+            --border-medium: #94a3b8;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.1);
+            --shadow-deep: rgba(0, 0, 0, 0.15);
+            --success-color: #10b981;
+            --warning-color: #facc15;
+            --error-color: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            font-size: 16px;
+        }
+        
+        #dashboard-layout { display: flex; min-height: 100vh; }
+        #sidebar { width: 260px; background-color: #0f172a; color: #e2e8f0; padding: 1.5rem; display: flex; flex-direction: column; transition: width 0.3s ease; }
+        .sidebar-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; padding: 0 0.5rem; }
+        .sidebar-header .logo { font-size: 1.75rem; color: var(--accent-primary); }
+        .sidebar-header h2 { font-size: 1.25rem; font-weight: 700; color: #fff; }
+        .sidebar-nav { flex-grow: 1; }
+        .sidebar-nav ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+        .sidebar-link { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; color: #cbd5e1; font-weight: 500; text-decoration: none; transition: all 0.2s ease; }
+        .sidebar-link:hover { background-color: #1e293b; color: #fff; }
+        .sidebar-link.active { background-color: var(--accent-primary); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .sidebar-link .icon { font-size: 1.25rem; width: 24px; text-align: center; }
+        .sidebar-footer { font-size: 0.8rem; color: #64748b; text-align: center; margin-top: 2rem; }
+        #main-content { flex-grow: 1; padding: 2rem; overflow-y: auto; }
+        .page-content { display: none; }
+        .page-content.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-light); }
+        .page-header h1 { font-size: 2rem; font-weight: 800; color: var(--text-primary); margin: 0; text-align: left; }
+        h2 { font-family: 'Roboto', sans-serif; font-size: 1.75rem; text-align: left; margin-top: 2rem; margin-bottom: 1.25rem; border-bottom: 2px solid var(--border-light); padding-bottom: 0.75rem; color: var(--accent-secondary); }
+        .section { background-color: var(--bg-section); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; border: 1px solid var(--border-light); box-shadow: 0 4px 12px var(--shadow-light); transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .section:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow-medium); }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-primary); font-size: 0.95em; }
+        input[type=text], input[type=number], input[type=password], select, textarea { width: 100%; padding: 12px 16px; margin-bottom: 1rem; border: 1px solid var(--border-medium); border-radius: 8px; box-sizing: border-box; transition: all .2s ease; background-color: #fff; font-size: 1em; box-shadow: inset 0 1px 2px var(--shadow-light); }
+        input[type=text]:focus, input[type=number]:focus, input[type=password]:focus, select:focus, textarea:focus { border-color: var(--accent-secondary); box-shadow: 0 0 0 3px rgba(37, 99, 235, .25), inset 0 1px 2px var(--shadow-light); outline: none; background-color: #f7faff; }
+        button { position: relative; background: linear-gradient(45deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); color: #fff; padding: 14px 28px; border: none; border-radius: 10px; cursor: pointer; font-size: 1.05em; font-weight: 600; margin-top: 10px; transition: all .3s ease; box-shadow: 0 5px 15px rgba(37, 99, 235, .25); }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
+        button:disabled { background: var(--border-medium); cursor: not-allowed; transform: translateY(0); box-shadow: none; }
+        .btn-secondary { background: linear-gradient(45deg, #60a5fa 0%, #3b82f6 100%); box-shadow: 0 5px 15px rgba(96, 165, 250, .25); }
+        .btn-secondary:hover { background: linear-gradient(45deg, #3b82f6 0%, #2563eb 100%); }
+        .btn-small { padding: 8px 14px; font-size: 0.9em; margin-top: 0; margin-left: 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+        .btn-danger { background: linear-gradient(45deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 5px 15px rgba(239, 68, 68, .25); }
+        .btn-danger:hover { background: linear-gradient(45deg, #dc2626 0%, #b91c1c 100%); }
+        .spinner { display: none; width: 20px; height: 20px; border: 2px solid #fff; border-bottom-color: transparent; border-radius: 50%; display: inline-block; box-sizing: border-box; animation: rotation 1s linear infinite; margin-left: 10px; }
+        button.loading .spinner { display: inline-block; }
+        button.loading span { display: none; }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #home-screen { display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; background-image: radial-gradient(circle at top right, #dbeafe, var(--bg-gradient-end)); z-index: 2000; text-align: center; padding: 1rem; }
+        #home-screen .home-container { background: rgba(255,255,255,0.8); backdrop-filter: blur(10px); padding: 3rem; border-radius: 15px; box-shadow: 0 15px 40px var(--shadow-medium); max-width: 700px; border: 1px solid rgba(255,255,255,0.9); }
+        #home-screen h1 { font-size: 3em; font-weight: 800; color: var(--accent-secondary); text-shadow: 1px 1px 2px var(--shadow-light); margin-bottom: 1rem; }
+        #home-screen p { font-size: 1.1rem; color: #475569; margin-bottom: 2rem; }
+        #launch-profiler-btn { font-size: 1.25rem; padding: 1rem 2rem; }
+        #detectionStatus { padding: 15px; margin-top: 20px; border-radius: 10px; font-weight: 600; font-size: 1em; box-shadow: 0 2px 8px var(--shadow-light); }
+        .status-success { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .status-warning { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .status-error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .solvent-card { background: #fff; border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; box-shadow: 0 5px 15px var(--shadow-light); transition: all .2s ease; display: flex; flex-direction: column; cursor: pointer; }
+        .solvent-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px var(--shadow-medium); }
+        #solventCards { margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+        .chart-container { min-height: 450px; margin-top: 35px; border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 5px 15px var(--shadow-light); background-color: #fff; padding: 15px; }
+        .recommendation-card { background-color: var(--bg-section); border: 1px solid var(--border-light); border-radius: 12px; padding: 25px; margin-top: 20px; box-shadow: 0 5px 15px var(--shadow-light); word-break: break-word; }
+        .recommendation-card h4 { color: var(--text-primary); margin-top: 0; margin-bottom: 15px; text-align: left; }
+        .recommendation-card ul { list-style-type: '✅ '; padding-left: 20px; color: #475569; }
+        .recommendation-card ul li { margin-bottom: 8px; line-height: 1.5; font-size: 1em; }
+        .recommendation-card .risk-high { color: #b91c1c; font-weight: 700; }
+        .recommendation-card .risk-medium { color: #b45309; font-weight: 700; }
+        .recommendation-card .risk-low { color: #15803d; font-weight: 700; }
+        .drug-buttons button { margin-right: 10px; margin-bottom: 10px; padding: 8px 16px; font-size: .9em; background: #e2e8f0; color: #334155; box-shadow: 0 2px 4px var(--shadow-light); border-radius: 8px; font-weight: 600; }
+        .drug-buttons button:hover { background-color: var(--accent-primary); color: #fff; transform: translateY(-2px); box-shadow: 0 4px 10px var(--shadow-medium); }
+        .output-toggle-container { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; background-color: var(--bg-main); padding: 8px; border-radius: 10px; box-shadow: 0 2px 8px var(--shadow-light); }
+        .output-toggle-button { padding: 8px 18px; border-radius: 8px; border: 1px solid transparent; background-color: transparent; color: var(--text-secondary); font-weight: 600; cursor: pointer; transition: all 0.2s ease; font-size: 0.95em; }
+        .output-toggle-button.active { background-color: var(--accent-primary); color: white; border-color: var(--accent-primary); box-shadow: 0 3px 10px rgba(37, 99, 235, .2); }
+        .output-view { display: none; }
+        .output-view.active { display: block; animation: fadeIn 0.5s ease; }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease; }
+        .modal-overlay.visible { opacity: 1; visibility: visible; }
+        .modal-content { background: white; padding: 35px; border-radius: 15px; max-width: 650px; width: 90%; box-shadow: 0 15px 40px var(--shadow-deep); transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); word-break: break-word; position: relative; }
+        .modal-overlay.visible .modal-content { transform: scale(1); }
+        .modal-close { position: absolute; top: 15px; right: 15px; background: #e2e8f0; color: #64748b; border-radius: 50%; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 1.5em; transition: all 0.2s ease; }
+        .modal-close:hover { background-color: #cbd5e1; color: #334155; transform: rotate(90deg); }
+        .chat-fab { position: fixed; bottom: 30px; right: 30px; background: linear-gradient(45deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); color: white; border-radius: 50%; width: 65px; height: 65px; display: flex; align-items: center; justify-content: center; font-size: 2.2em; cursor: pointer; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3); transition: all 0.2s ease; z-index: 1001; }
+        .chat-fab:hover { transform: scale(1.1); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4); }
+        .chat-modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; z-index: 1002; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease; }
+        .chat-modal-overlay.visible { opacity: 1; visibility: visible; }
+        .chat-modal-content { background: white; border-radius: 18px; width: 95%; max-width: 480px; height: 85%; max-height: 650px; display: flex; flex-direction: column; box-shadow: 0 20px 50px var(--shadow-deep); transform: translateY(30px); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .chat-modal-overlay.visible .chat-modal-content { transform: translateY(0); }
+        .chat-header { background: linear-gradient(90deg, var(--accent-secondary) 0%, #172554 100%); color: white; padding: 18px 25px; border-top-left-radius: 18px; border-top-right-radius: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 1.3em; font-weight: 700; box-shadow: 0 5px 15px var(--shadow-medium); }
+        .chat-close-btn { background: none; border: none; color: white; font-size: 1.8em; cursor: pointer; padding: 5px; transition: transform 0.2s ease; }
+        .chat-close-btn:hover { transform: rotate(90deg); }
+        .chat-messages { flex-grow: 1; padding: 20px; overflow-y: auto; background-color: #f8fafc; border-bottom: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 10px; }
+        .message-bubble { max-width: 85%; padding: 12px 18px; border-radius: 20px; line-height: 1.5; word-wrap: break-word; box-shadow: 0 2px 8px var(--shadow-light); font-size: 1em; }
+        .user-message { background: linear-gradient(90deg, #60a5fa 0%, #3b82f6 100%); color: white; margin-left: auto; border-bottom-right-radius: 8px; }
+        .assistant-message { background-color: var(--bg-main); color: var(--text-primary); margin-right: auto; border-bottom-left-radius: 8px; }
+        .loading-indicator { text-align: center; padding: 10px; color: #6b7280; font-style: italic; animation: fadeInOut 1.5s infinite; }
+        @keyframes fadeInOut { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+        .chat-input { display: flex; padding: 18px 25px; gap: 12px; border-top: 1px solid var(--border-medium); border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; background-color: #fff; }
+        .chat-input textarea { flex-grow: 1; border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; font-size: 1em; resize: none; height: 50px; overflow-y: auto; box-shadow: inset 0 1px 3px var(--shadow-light); }
+        .chat-input textarea:focus { border-color: var(--accent-secondary); box-shadow: 0 0 0 4px rgba(59, 130, 246, .2), inset 0 1px 3px var(--shadow-light); outline: none; }
+        .chat-input button { background: linear-gradient(45deg, var(--accent-primary) 0%, var(--accent-secondary) 100%); color: white; border: none; border-radius: 10px; padding: 12px 20px; font-size: 1.05em; cursor: pointer; transition: all 0.2s ease; margin-top: 0; box-shadow: 0 5px 15px rgba(59, 130, 246, .3); }
+        .chat-input button:hover { background: linear-gradient(45deg, var(--accent-secondary) 0%, #172554 100%); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59, 130, 246, .4); }
+        
+        /* Toxicology Styles */
+        .tox-box {
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            background-color: var(--bg-section);
+            box-shadow: var(--shadow-light);
+        }
+        .tox-box h4 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-secondary);
+            margin-top: 0;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .tox-content {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-primary);
+        }
+        .tox-content strong {
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+        }
+        .tox-warning-content {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--error-color);
+            font-weight: 600;
+            background-color: #fee2e2;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--error-color);
+        }
+        .simulation-panel {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* XRD Tool Styles */
+        #xrdDropZone {
+            border: 2px dashed var(--border-medium);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        #xrdDropZone.dragover {
+            background-color: #eef2f6;
+            border-color: var(--accent-primary);
+        }
+        #xrdReport {
+            display: none;
+            margin-top: 2rem;
+        }
+        #xrdReport table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        #xrdReport th, #xrdReport td {
+            border: 1px solid var(--border-light);
+            padding: 0.75rem;
+            text-align: left;
+        }
+        #xrdReport th {
+            background-color: var(--bg-main);
+            font-weight: 600;
+        }
+
+        @media (max-width: 1024px) { #sidebar { position: fixed; left: -260px; height: 100%; z-index: 1000; transition: left 0.3s ease; } #sidebar.open { left: 0; } #main-content { padding: 1.5rem; } #sidebar-toggle-btn { display: block; } }
+        @media (min-width: 1024px) { #sidebar-toggle-btn { display: none; } }
+    </style>
+</head>
+
+<body>
+    <!-- Initial Home Screen -->
+    <div id="home-screen">
+        <div class="home-container">
+            <h1>InjexSMART</h1>
+            <p>A comprehensive suite for drug development scientists. Predict physicochemical properties, analyze stability, assess risks, and design robust formulations for any dosage form with this integrated, science-driven tool.</p>
+            <button id="launch-profiler-btn">Launch Profiler</button>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Layout -->
+    <div id="dashboard-layout" class="hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar">
+            <div class="sidebar-header">
+                <span class="logo">🔬</span>
+                <h2>InjexSMART</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="#" class="sidebar-link active" data-page="page-input"><span class="icon">📥</span> <span class="sidebar-link-text">Input & Predict</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-preformulation"><span class="icon">🧪</span> <span class="sidebar-link-text">Pre-formulation</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-formulation"><span class="icon">💊</span> <span class="sidebar-link-text">Formulation Dev</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-output"><span class="icon">📊</span> <span class="sidebar-link-text">Output & Interpretation</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-material-analysis"><span class="icon">🔬</span> <span class="sidebar-link-text">Material Analysis</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-literature"><span class="icon">📚</span> <span class="sidebar-link-text">Literature Review</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-analytical"><span class="icon">📈</span> <span class="sidebar-link-text">Analytical Data</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-history"><span class="icon">📜</span> <span class="sidebar-link-text">Browse History</span></a></li>
+                    <li><a href="#" class="sidebar-link" data-page="page-settings"><span class="icon">⚙️</span> <span class="sidebar-link-text">Settings</span></a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                &copy; 2025 InjexSMART | minakshisahoo001@gmail.com
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- Mobile Header -->
+            <div class="lg:hidden flex items-center justify-between mb-4">
+                 <button id="sidebar-toggle-btn" class="p-2 rounded-md hover:bg-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <h1 class="text-xl font-bold">InjexSMART</h1>
+            </div>
+
+            <!-- Page 1: Input & Predict -->
+            <div id="page-input" class="page-content active">
+                <div class="page-header">
+                    <h1>Input Parameters & Predictions</h1>
+                     <div class="flex flex-wrap justify-end gap-2">
+                        <button id="export-excel-btn" class="text-sm bg-green-100 text-green-700 hover:bg-green-200 font-semibold py-2 px-4 border border-green-500 rounded-lg" style="margin-top: 0;">📄 Export to Excel</button>
+                        <button id="print-summary-btn" class="text-sm bg-transparent text-blue-600 hover:text-blue-800 font-semibold py-2 px-4 border border-blue-500 hover:border-blue-700 rounded-lg" style="margin-top: 0;">🖨️ Print Summary</button>
+                    </div>
+                </div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">💊</span> Input Drug Information</h2>
+                    <label for="productName">Product Name (Optional):</label>
+                    <input type="text" id="productName" placeholder="Enter product name (e.g., My New Drug Formulation)">
+                    <label for="smiles">SMILES or Drug Name:</label>
+                    <textarea id="smiles" rows="2" placeholder="Enter SMILES string (e.g., CC(=O)OC1=CC=CC=C1C(=O)O) or drug name (e.g., aspirin)"></textarea>
+                    <button class="btn-secondary" onclick="detectDrugProperties()">🔍 Fetch & Predict Properties</button>
+                    <div id="detectionStatus"></div>
+                    <div class="drug-buttons" style="margin-top:15px;">
+                        <label>Quick Examples:</label><br>
+                        <button onclick="loadDrug('paclitaxel')">Paclitaxel</button>
+                        <button onclick="loadDrug('ibuprofen')">Ibuprofen</button>
+                        <button onclick="loadDrug('metformin')">Metformin</button>
+                        <button onclick="loadDrug('gemcitabine')">Gemcitabine</button>
+                        <button onclick="loadDrug('azacitidine')">Azacitidine</button>
+                        <button onclick="loadDrug('carfilzomib')">Carfilzomib</button>
+                    </div>
+                    <div id="externalLinks" class="db-links-container" style="display: none; margin-top: 1.5rem;">
+                        <h4>External Database Links for Deeper Analysis</h4>
+                        <p><a id="pubchemLink" href="#" target="_blank" class="db-link">PubChem</a> | <a id="drugbankLink" href="#" target="_blank" class="db-link">DrugBank</a> | <a id="chemblLink" href="#" target="_blank" class="db-link">ChEMBL</a> | <a id="reaxysLink" href="#" target="_blank" class="db-link">Reaxys</a> | <a id="keggLink" href="#" target="_blank" class="db-link">KEGG</a></p>
+                        <p><a id="swissadmeLink" href="#" target="_blank" class="db-link">SwissADME</a> | <a id="pkcsmLink" href="#" target="_blank" class="db-link">pkCSM</a> <button class="btn-small" onclick="copySmiles()">Copy SMILES</button></p>
+                        <p class="text-xs text-slate-500 mt-2">Note: SwissADME and pkCSM require SMILES input. Use the 'Copy SMILES' button for convenience.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 2: Pre-formulation -->
+            <div id="page-preformulation" class="page-content">
+                <div class="page-header"><h1>Pre-formulation Analysis</h1></div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="section">
+                        <h2><span class="text-2xl mr-2">🔬</span> Drug Parameters</h2>
+                        <label>pKa:</label><input type="number" id="pka" step="0.1" placeholder="Auto-detected or manual">
+                        <label>Molecule Type:</label><select id="molType"><option value="acid">Acid</option><option value="base">Base</option><option value="neutral">Neutral</option><option value="zwitterion">Zwitterion</option></select>
+                        <label>Base Solubility S₀ (mg/mL):</label><input type="number" id="baseSol" step="0.01" placeholder="Auto-detected or manual">
+                         <label>Molar Mass (g/mol):</label><input type="number" id="molarMass" step="0.1" placeholder="Auto-estimated">
+                        <label>Log P:</label><input type="number" id="logP" step="0.1" placeholder="Auto-detected" readonly>
+                        <label>Molar Volume (cm³/mol):</label><input type="number" id="molarVolume" step="0.1" placeholder="Auto-estimated" readonly>
+                         <label>Interaction Radius (R₀):</label><input type="number" id="ra" step="0.1" value="5.0" placeholder="Drug R₀">
+                    </div>
+                    <div class="section">
+                        <h2><span class="text-2xl mr-2">💧</span> Hansen Solubility Parameters (HSP)</h2>
+                        <label>Drug δD (Dispersion):</label><input type="number" id="deltaD" step="0.1" placeholder="Auto-detected">
+                        <label>Drug δP (Polar):</label><input type="number" id="deltaP" step="0.1" placeholder="Auto-detected">
+                        <label>Drug δH (H-Bonding):</label><input type="number" id="deltaH" step="0.1" placeholder="Auto-detected">
+                        <label>Hildebrand δ (Total):</label><input type="number" id="deltaTotal" step="0.1" placeholder="Auto-calculated" readonly>
+                    </div>
+                </div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">🌡️</span> Forced Degradation & Stability Conditions</h2>
+                    <p class="section-description">Simulate stress conditions based on ICH guidelines. The model uses the <b>Arrhenius equation</b>, <b>pH-rate profiles</b>, and factors for <b>photodegradation</b>, <b>oxidation</b>, and other stress factors.</p>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <label for="degradationTime">Time (days):</label><input type="number" id="degradationTime" value="30" step="1" placeholder="e.g., 30">
+                            <label for="tempRange">Base Temperature (°C):</label><select id="tempRange"><option value="25-40">Standard (25-40°C)</option><option value="2-8">Refrigerated (2-8°C)</option><option value="40-65">Accelerated (40-65°C)</option><option value="65-80">Stress (65-80°C)</option></select>
+                            <label style="margin-top: 20px;">Incremental Temperature Rise (°C):</label><div class="slider-container flex items-center gap-4"><input type="range" id="tempIncrementSlider" class="flex-1" min="0" max="10" step="1" value="0"><span id="tempIncrementValue" class="font-semibold">0°C</span></div>
+                        </div>
+                        <div>
+                            <label for="phRange">Acid/Alkali Stress (pH):</label><select id="phRange"><option value="5-7">Neutral (pH 5-7)</option><option value="3-5">Mild Acid (pH 3-5)</option><option value="1-3">Strong Acid (pH 1-3)</option><option value="7-9">Mild Alkali (pH 7-9)</option><option value="9-11">Alkali Stress (pH 9-11)</option><option value="11-14">Strong Alkali (pH 11-14)</option></select>
+                            <label style="margin-top: 10px;">Other Stress Factors:</label>
+                            <div class="mt-2"><input type="checkbox" id="oxidizingAgent" class="mr-2"><label for="oxidizingAgent" class="inline">Oxidizing Agent Present</label></div>
+                            <div class="mt-2"><input type="checkbox" id="metalIons" class="mr-2"><label for="metalIons" class="inline">Metallic Ion Contamination</label></div>
+                            <label style="margin-top: 20px;">Relative Humidity (RH):</label><div class="slider-container flex items-center gap-4"><input type="range" id="humiditySlider" class="flex-1" min="10" max="90" step="5" value="60"><span id="humidityValue" class="font-semibold">60% RH</span></div>
+                            <label for="lightExposure">Light Exposure:</label><select id="lightExposure"><option value="none">None (Protected from Light)</option><option value="ambient">Ambient Room Light</option><option value="uv">Direct UV Light (ICH Q1B)</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">🧪</span> Solvent System Selection</h2>
+                    <label for="solvents" style="margin-top:15px;">Standard Solvents (multi-select with Ctrl/Cmd):</label><select id="solvents" multiple style="height:150px;"></select>
+                    <div id="customSolventsContainer" style="margin-top:15px;">
+                        <label>Custom Solvents (Name, δD, δP, δH):</label>
+                        <div class="custom-solvent-item flex items-center gap-3 mb-3"><input type="text" placeholder="Name" class="custom-name flex-1"><input type="number" placeholder="δD" class="custom-dd flex-1" step="0.1"><input type="number" placeholder="δP" class="custom-dp flex-1" step="0.1"><input type="number" placeholder="δH" class="custom-dh flex-1" step="0.1"><button class="btn-danger btn-small" onclick="removeCustomSolvent(this)">-</button></div>
+                    </div>
+                    <button onclick="addCustomSolvent()">+ Add Custom Solvent</button>
+                </div>
+                <button id="run-preform-btn" onclick="runPreformulationAnalysis()">
+                    <span>🚀 Run Pre-formulation Analysis</span>
+                    <div class="spinner"></div>
+                </button>
+            </div>
+
+            <!-- Page 3: Formulation Development -->
+            <div id="page-formulation" class="page-content">
+                <div class="page-header"><h1>Formulation Development</h1></div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">💡</span> Formulation Development Strategy</h2>
+                    <p class="section-description">Use the data from the pre-formulation analysis to generate a comprehensive formulation strategy, including dosage form selection, excipient compatibility, risk assessment, and process considerations.</p>
+                    <label for="highestDose">Highest Anticipated Dose (mg):</label><input type="number" id="highestDose" placeholder="e.g., 100" value="100">
+                    <button id="run-formulation-btn" onclick="runFormulationAnalysis()">
+                        <span>💡 Generate Formulation Strategy</span>
+                        <div class="spinner"></div>
+                    </button>
+                </div>
+                <div id="formulation-results" style="display:none;">
+                    <div class="section"><h2>BCS Classification & In-Silico Bioavailability</h2><div id="bcsPrediction" class="recommendation-card"></div></div>
+                    <div class="section"><h2>Dosage Form Feasibility Predictor</h2><div id="dosageFormRec" class="recommendation-card"></div></div>
+                    <div class="section"><h2>Particle Size & Solid-State Recommendations</h2><div id="solidStateRec" class="recommendation-card"></div></div>
+                    <div class="section"><h2>Excipient Compatibility Checker</h2><div id="excipientRec" class="recommendation-card"></div></div>
+                    <div class="section"><h2>Process Parameters & Regulatory Risk Assessment</h2><div class="grid md:grid-cols-2 gap-6"><div id="processRec" class="recommendation-card"></div><div id="regulatoryRec" class="recommendation-card"></div></div></div>
+                    <div id="injectable-specific-module" class="section" style="display:none;">
+                        <h2>💉 Injectable Formulation Deep Dive</h2>
+                         <div class="grid md:grid-cols-3 gap-6">
+                            <div><label for="drugConcentration">Drug Conc. (mg/mL):</label><input type="number" id="drugConcentration" placeholder="e.g., 10" value="10"></div>
+                             <div><label for="formulationCosolvent">Co-solvent:</label><select id="formulationCosolvent"><option value="none">None (Aqueous)</option><option value="propyleneglycol">Propylene Glycol</option><option value="peg400">PEG 400</option><option value="ethanol">Ethanol</option><option value="dmso">DMSO</option><option value="custom">Custom...</option></select></div>
+                            <div><label for="cosolventPercent">Co-solvent (% v/v):</label><input type="number" id="cosolventPercent" value="0" min="0" max="100"></div>
+                        </div>
+                        <div id="customCosolventContainer" class="hidden mt-2 grid md:grid-cols-2 gap-6">
+                            <div><label for="customCosolventName">Custom Co-solvent Name:</label><input type="text" id="customCosolventName" placeholder="e.g., Solutol HS 15"></div>
+                            <div><label for="customCosolventSigma">Interaction Parameter (σ):</label><input type="number" id="customCosolventSigma" step="0.1" placeholder="e.g., 4.5"></div>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-6 mt-4">
+                            <div><label for="drugVolume">Drug Product Volume (mL):</label><input type="number" id="drugVolume" value="1"></div>
+                            <div><label for="ivBagVolume">IV Bag Volume (mL):</label><input type="number" id="ivBagVolume" value="100"></div>
+                        </div>
+                         <div class="mt-4">
+                            <label for="ivFluid">Select IV Dilution Fluid:</label><select id="ivFluid"><option value="saline">0.9% NaCl (Normal Saline, pH ~5.5)</option><option value="d5w">5% Dextrose in Water (D5W, pH ~4.5)</option><option value="lrs">Lactated Ringer's Solution (LRS, pH ~6.5)</option><option value="custom">Custom pH...</option></select>
+                            <div id="customIvPhContainer" class="hidden mt-2"><label for="customIvPh">Custom IV Fluid pH:</label><input type="number" id="customIvPh" step="0.1" value="7.0"></div>
+                        </div>
+                        <div id="precipitationRiskRec" class="recommendation-card mt-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 4: Output & Interpretation -->
+            <div id="page-output" class="page-content">
+                 <div class="page-header"><h1>Output & Interpretation</h1></div>
+                 <div class="output-toggle-container">
+                    <button class="output-toggle-button active" onclick="showOutputView(event, 'formattedResultsView')">📈 Formatted Results</button>
+                    <button class="output-toggle-button" onclick="showOutputView(event, 'graphicalView')">📊 Graphical View</button>
+                    <button class="output-toggle-button" onclick="showOutputView(event, 'aiInterpretationView')">🧠 AI Interpretation</button>
+                    <button class="output-toggle-button" onclick="showOutputView(event, 'toxPredictionView')">☠️ Toxicology</button>
+                </div>
+                <div id="formattedResultsView" class="output-view active">
+                    <h3 class="output-section-header">Predicted Solubility & Compatibility</h3>
+                    <div id="bestSolventsRecommendation" class="grid md:grid-cols-1 lg:grid-cols-3 gap-6 mb-8"></div>
+                    <div id="solventCards"></div>
+                    <div id="binaryBlendSuggestion" class="section" style="display:none;"><h3>Optimal Binary Blend Suggestion</h3><p id="blendResult"></p></div>
+                    <div id="ternaryBlendSuggestion" class="section" style="display:none;"><h3>Optimal Ternary Blend Suggestion</h3><p id="ternaryBlendResult"></p></div>
+                    <h3 class="output-section-header">Forced Degradation Profile</h3>
+                    <div id="pathwayResults" class="section" style="display:none; border-left-color: #3b82f6; background-color: #f0f4f8;"><h3>Degradation Pathway Analysis</h3><div id="pathwayInfo"></div></div>
+                    <div id="degradationResults" class="section" style="display:none; border-left-color: #ef4444; background-color: #fee2e2;"><h3>Quantitative Degradation Estimate</h3><p id="degradationInfo"></p></div>
+                </div>
+                <div id="graphicalView" class="output-view">
+                    <h3 class="output-section-header">Solubility & Compatibility Plots</h3>
+                    <div id="chart" class="chart-container"></div>
+                    <div id="hansenPlot" class="chart-container mt-8"></div>
+                    <div id="hildebrandPlot" class="chart-container mt-8"></div>
+                    <h3 class="output-section-header">Degradation Trendlines</h3>
+                    <div id="degradationChart" class="chart-container"></div>
+                    <button id="export-degradation-csv" class="btn-secondary mt-4">Export Degradation Data (CSV)</button>
+                </div>
+                <div id="aiInterpretationView" class="output-view">
+                    <h3 class="output-section-header">AI Assistant's Interpretation</h3>
+                    <div id="aiInterpretation" class="recommendation-card"><p class="text-slate-600">Interpretation will appear here after analysis.</p></div>
+                </div>
+                <div id="toxPredictionView" class="output-view">
+                    <h3 class="output-section-header">Advanced Toxicology Intelligence</h3>
+                    <div class="tox-box">
+                      <h4>☠️ Toxicity Prediction</h4>
+                      <div id="toxicityPredictionOutput" class="tox-content"><p class="text-slate-500">Run analysis to see prediction.</p></div>
+                    </div>
+                    <div class="tox-box">
+                      <h4>🧪 Extractables & Leachables Risk</h4>
+                      <div id="elRiskOutput" class="tox-content"><p class="text-slate-500">Run analysis to see prediction.</p></div>
+                      <div id="elSimulationOutput" class="simulation-panel"></div>
+                    </div>
+                    <div class="tox-box">
+                      <h4>⚠️ Nitrosamine Formation Risk</h4>
+                      <div id="nitrosamineRiskOutput" class="tox-content"><p class="text-slate-500">Run analysis to see prediction.</p></div>
+                      <div id="nitrosamineSimulationOutput" class="simulation-panel"></div>
+                    </div>
+                    <div class="tox-box">
+                      <h4>📢 Literature-Based Warning</h4>
+                      <div id="toxOverrideWarning" class="tox-warning-content"><p>No warnings at this time.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 5: Material Analysis -->
+             <div id="page-material-analysis" class="page-content">
+                <div class="page-header"><h1>🔬 XRD Data Plotting & Crystallinity Index Analysis</h1></div>
+                <div class="section">
+                    <h2>Upload XRD Data Files</h2>
+                    <div id="xrdDropZone">
+                        <p>Drag & drop .xrdml files here, or click to select files</p>
+                        <input type="file" id="xrdFileInput" class="hidden" multiple accept=".xrdml">
+                    </div>
+                    <div id="xrdFileList" class="mt-4"></div>
+                </div>
+                <div class="section grid md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <h2>Analysis Controls</h2>
+                        <label for="smoothingSlider">Smoothing (Window Size): <span id="smoothingValue">1</span></label>
+                        <input type="range" id="smoothingSlider" min="1" max="21" step="2" value="1" class="w-full">
+                        <div class="mt-4">
+                            <button onclick="xrdCalculateCrI()">Calculate Crystallinity Index</button>
+                            <button class="btn-secondary" onclick="xrdExportChart()">Export Chart</button>
+                            <button class="btn-danger" onclick="xrdResetChart()">Reset</button>
+                        </div>
+                    </div>
+                    <div id="xrdPlotContainer" class="chart-container">
+                        <canvas id="xrdChart"></canvas>
+                    </div>
+                </div>
+                <div id="xrdReport" class="section">
+                    <h2>Analysis Report</h2>
+                    <div id="xrdReportContent"></div>
+                </div>
+            </div>
+
+            <!-- Page 6: Literature Review -->
+            <div id="page-literature" class="page-content">
+                <div class="page-header"><h1>Literature Review & Insights</h1></div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">📚</span> Upload Literature for Quick Review</h2>
+                    <p class="section-description">Upload scientific literature (PDFs, text files) or paste text directly. The AI Assistant will extract key data, summarize findings, and suggest related research topics to accelerate your literature review.</p>
+                    <label for="literatureUpload">Upload Literature File (TXT, PDF):</label><input type="file" id="literatureUpload" accept=".txt, .pdf" class="w-full p-3 border border-gray-300 rounded-lg">
+                    <label for="literaturePaste" class="mt-4">Or Paste Literature Text Here:</label><textarea id="literaturePaste" rows="10" placeholder="Paste your literature text here..."></textarea>
+                    <button id="run-literature-btn" onclick="runLiteratureAnalysis()">
+                        <span>🧠 Analyze Literature</span>
+                        <div class="spinner"></div>
+                    </button>
+                    <div id="literatureAnalysisResults" style="margin-top:25px; display:none;">
+                        <div id="literatureInterpretation" class="recommendation-card mt-4"><p class="text-slate-600">AI interpretation of the literature will appear here.</p></div>
+                        <h3 class="output-section-header mt-8">AI-Suggested Further Reading & Topics</h3>
+                        <div id="literatureSuggestions" class="recommendation-card"><p class="text-slate-600">AI-generated suggestions will appear here.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 7: Analytical Data -->
+            <div id="page-analytical" class="page-content">
+                <div class="page-header"><h1>Analytical Data Analysis</h1></div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">📊</span> Upload & Interpret Analytical Data</h2>
+                    <p class="section-description">Upload **raw or processed** analytical data (e.g., from XRD, NMR, Mass Spec, Chromatography, DSC/TGA) in CSV, JSON, text, or image format. The AI Assistant will provide detailed interpretations, including calculations, and generate plots where applicable.</p>
+                    <label for="analyticalDataUpload">Upload Data File(s) (CSV, TXT, JSON, DAT, JPG, JPEG):</label>
+                    <input type="file" id="analyticalDataUpload" accept=".csv, .txt, .json, .dat, .jpg, .jpeg" class="w-full p-3 border border-gray-300 rounded-lg">
+                    <label for="analyticalDataPaste" class="mt-4">Or Paste Data Here:</label><textarea id="analyticalDataPaste" rows="10" placeholder="Paste your data here..."></textarea>
+                    <button id="run-analytical-btn" onclick="runAnalyticalDataAnalysis()">
+                        <span>🧠 Analyze Analytical Data</span>
+                        <div class="spinner"></div>
+                    </button>
+                    <div id="analyticalDataResults" style="margin-top:25px; display:none;">
+                        <h3>Data Preview</h3>
+                        <div id="analyticalRawDataPreview" class="bg-gray-50 p-4 rounded-lg text-sm overflow-auto max-h-96"></div>
+                        <div id="analyticalInterpretation" class="recommendation-card mt-4"><p class="text-slate-600">AI interpretation will appear here.</p></div>
+                        <h3 class="output-section-header mt-8">Analytical Data Plots</h3><div id="analyticalDataPlots" class="chart-container"><p class="text-slate-600">Plots will appear here if applicable.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 8: Browse History -->
+            <div id="page-history" class="page-content">
+                <div class="page-header"><h1>Browse History</h1></div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">📜</span> Recently Analyzed Compounds</h2>
+                    <p class="section-description">This is a log of the compounds you have loaded and analyzed during your sessions. The data is saved in your browser.</p>
+                    <div id="history-list" class="mt-6">
+                        <!-- History items will be injected here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 9: Settings -->
+            <div id="page-settings" class="page-content">
+                <div class="page-header"><h1>Settings</h1></div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">🔑</span> API Key Status</h2>
+                    <p class="section-description">The AI Assistant and other AI-powered features are enabled for this session.</p>
+                    <div id="apiKeyStatus" class="mt-4"></div>
+                </div>
+                <div class="section">
+                    <h2><span class="text-2xl mr-2">💾</span> Data Management</h2>
+                     <p class="section-description">Clear all saved application data from your browser, including inputs and results. This will reset the tool to its original state.</p>
+                    <button id="clearDataBtn" class="btn-danger" onclick="clearAllData()">Clear All Saved Data</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals and Chat FAB -->
+    <div id="detailsModal" class="modal-overlay" onclick="hideDetails()"><div class="modal-content" onclick="event.stopPropagation()"><div id="modalContent"></div><div class="modal-close" onclick="hideDetails()">×</div></div></div>
+    <div id="chatFab" class="chat-fab">💬</div>
+    <div id="chatModal" class="chat-modal-overlay"><div class="chat-modal-content"><div class="chat-header"><span>AI Assistant</span><button class="chat-close-btn" onclick="toggleChat()">&times;</button></div><div id="chatMessages" class="chat-messages"><div class="message-bubble assistant-message">Hello! I am the AI assistant, now fully enabled. How can I help you with your formulation and pre-formulation profiling today?</div></div><div class="chat-input"><textarea id="chatInput" placeholder="Ask me anything..."></textarea><button onclick="sendMessage()">Send</button></div></div></div>
+
+    <script>
+        // --- Global Variable Declarations ---
+        var solvents, drugDatabase, cosolventData, fullResults, structuralAnalysisResult, degradationPlotData, chatHistory, browseHistory;
+        
+        // --- Simulated External JSON Data ---
+        const solvents_json = `{
+            "water": { "name": "Water", "dD": 15.5, "dP": 16, "dH": 42.3, "molarVolume": 18, "type": "aqueous" },
+            "ethanol": { "name": "Ethanol", "dD": 15.8, "dP": 8.8, "dH": 19.4, "molarVolume": 58.5, "type": "cosolvent" },
+            "methanol": { "name": "Methanol", "dD": 14.7, "dP": 12.3, "dH": 22.3, "molarVolume": 40.6, "type": "organic" },
+            "dmso": { "name": "DMSO", "dD": 18.4, "dP": 16.4, "dH": 10.2, "molarVolume": 71.3, "type": "cosolvent" },
+            "peg400": { "name": "PEG 400", "dD": 17, "dP": 9, "dH": 23, "molarVolume": 400, "type": "cosolvent" },
+            "propyleneglycol": { "name": "Propylene Glycol", "dD": 16.8, "dP": 9.4, "dH": 23.3, "molarVolume": 73, "type": "cosolvent" },
+            "glycerin": { "name": "Glycerin", "dD": 17.4, "dP": 12.1, "dH": 29.3, "molarVolume": 73.4, "type": "cosolvent" },
+            "isopropanol": { "name": "Isopropanol", "dD": 15.8, "dP": 6.1, "dH": 16.4, "molarVolume": 76.8, "type": "organic" },
+            "acetone": { "name": "Acetone", "dD": 15.5, "dP": 10.4, "dH": 7, "molarVolume": 74, "type": "organic" },
+            "ethylacetate": { "name": "Ethyl Acetate", "dD": 15.8, "dP": 5.3, "dH": 7.2, "molarVolume": 98.6, "type": "organic" },
+            "dichloromethane": { "name": "Dichloromethane", "dD": 17, "dP": 7.3, "dH": 7.1, "molarVolume": 64.4, "type": "organic" },
+            "dmf": { "name": "N,N-Dimethylformamide (DMF)", "dD": 17.4, "dP": 11.3, "dH": 7.7, "molarVolume": 77, "type": "organic" },
+            "dma": { "name": "N,N-Dimethylacetamide (DMA)", "dD": 16.8, "dP": 11.5, "dH": 10.2, "molarVolume": 93, "type": "cosolvent" },
+            "nmp": { "name": "N-Methyl-2-pyrrolidone (NMP)", "dD": 18, "dP": 12.3, "dH": 7.2, "molarVolume": 96.6, "type": "cosolvent" },
+            "thf": { "name": "Tetrahydrofuran (THF)", "dD": 16.8, "dP": 5.7, "dH": 8, "molarVolume": 81.9, "type": "organic" },
+            "toluene": { "name": "Toluene", "dD": 18, "dP": 1.4, "dH": 2, "molarVolume": 106.6, "type": "organic" },
+            "acetonitrile": { "name": "Acetonitrile", "dD": 15.3, "dP": 18, "dH": 6.1, "molarVolume": 52.9, "type": "organic" },
+            "hexane": { "name": "Hexane", "dD": 14.9, "dP": 0, "dH": 0, "molarVolume": 131.6, "type": "organic" },
+            "chloroform": { "name": "Chloroform", "dD": 17.8, "dP": 3.1, "dH": 5.7, "molarVolume": 80.7, "type": "organic" },
+            "dioxane": { "name": "1,4-Dioxane", "dD": 17.5, "dP": 1.8, "dH": 9, "molarVolume": 85.7, "type": "organic" },
+            "triethyleneglycol": { "name": "Triethylene Glycol", "dD": 16.1, "dP": 8.8, "dH": 16.7, "molarVolume": 139.1, "type": "cosolvent" },
+            "tween80": { "name": "Tween 80", "dD": 16.5, "dP": 8.5, "dH": 15, "molarVolume": 1310, "type": "surfactant" },
+            "cremophor": { "name": "Cremophor EL", "dD": 16.2, "dP": 7.8, "dH": 12.5, "molarVolume": 850, "type": "surfactant" },
+            "benzylalcohol": { "name": "Benzyl Alcohol", "dD": 18.4, "dP": 6.3, "dH": 13.7, "molarVolume": 104.8, "type": "cosolvent" },
+            "benzylbenzoate": { "name": "Benzyl Benzoate", "dD": 19, "dP": 4, "dH": 5, "molarVolume": 208.2, "type": "organic" },
+            "peg300": { "name": "PEG-300", "dD": 17, "dP": 9, "dH": 23, "molarVolume": 300, "type": "cosolvent" },
+            "tba": { "name": "tert-Butyl Alcohol (TBA)", "dD": 15.8, "dP": 4.5, "dH": 13, "molarVolume": 92.4, "type": "organic" },
+            "mct": { "name": "Medium-Chain Triglycerides (MCT)", "dD": 16, "dP": 2, "dH": 2, "molarVolume": 350, "type": "oil" },
+            "castoroil": { "name": "Castor Oil", "dD": 17, "dP": 5, "dH": 9, "molarVolume": 900, "type": "oil" },
+            "aceticacid": { "name": "Acetic Acid", "dD": 14.5, "dP": 8, "dH": 13.5, "molarVolume": 60.0, "type": "aqueous" }
+        }`;
+        const drug_database_json = `{
+            "aspirin": { "name": "Aspirin", "smiles": "CC(=O)OC1=CC=CC=C1C(=O)O", "pka": 3.5, "type": "acid", "baseSol": 3.3, "logP": 1.19, "molarMass": 180.16, "hansenParams": { "dD": 18.4, "dP": 8.2, "dH": 10.5 }, "molarVolume": 138.1 },
+            "ibuprofen": { "name": "Ibuprofen", "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O", "pka": 4.4, "type": "acid", "baseSol": 0.021, "logP": 3.97, "molarMass": 206.29, "hansenParams": { "dD": 17.8, "dP": 6.5, "dH": 8.2 }, "molarVolume": 211.3 },
+            "caffeine": { "name": "Caffeine", "smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C", "pka": 10.4, "type": "base", "baseSol": 21.6, "logP": -0.07, "molarMass": 194.19, "hansenParams": { "dD": 19.2, "dP": 11.8, "dH": 15.3 }, "molarVolume": 178.2 },
+            "paracetamol": { "name": "Paracetamol", "smiles": "CC(=O)NC1=CC=C(C=C1)O", "pka": 9.38, "type": "neutral", "baseSol": 14, "logP": 0.46, "molarMass": 151.16, "hansenParams": { "dD": 18.6, "dP": 10.4, "dH": 16.8 }, "molarVolume": 140.1 },
+            "warfarin": { "name": "Warfarin", "smiles": "CC(=O)CC(C1=CC=CC=C1)C2=C(C3=CC=CC=C3OC2=O)O", "pka": 5.1, "type": "acid", "baseSol": 0.017, "logP": 2.7, "molarMass": 308.33, "hansenParams": { "dD": 19.1, "dP": 9.2, "dH": 11.4 }, "molarVolume": 308.3 },
+            "metformin": { "name": "Metformin", "smiles": "CN(C)C(=N)NC(=N)N", "pka": 12.4, "type": "base", "baseSol": 300, "logP": -2.64, "molarMass": 129.16, "hansenParams": { "dD": 16.8, "dP": 14.2, "dH": 22.5 }, "molarVolume": 129.2 },
+            "paclitaxel": { "name": "Paclitaxel", "smiles": "CC(=O)OC(C(C1(C(C(C2=C(C1)C(C(C3(C(C2O)CC(C(C3(C)C)C(=O)C(C(C4=CC=CC=C4)NC(=O)C5=CC=CC=C5)C(=O)O6)O)OC6=O)O)OC(=O)C7=CC=CC=C7)C)O)C)C)C", "pka": 10.5, "type": "neutral", "baseSol": 0.0004, "logP": 3.96, "molarMass": 853.9, "hansenParams": { "dD": 19.5, "dP": 7, "dH": 9 }, "molarVolume": 853.9 },
+            "decitabine": { "name": "Decitabine", "smiles": "C1C(C(C(N1C2=NC(=O)N=C(N2)N)O)O)CO", "pka": 4.4, "type": "base", "baseSol": 10, "logP": -1.5, "molarMass": 228.21, "hansenParams": { "dD": 16, "dP": 12, "dH": 25 }, "molarVolume": 228.2 },
+            "azacitidine": { "name": "Azacitidine", "smiles": "NC1=NC(=O)N=C(N1)C2C(C(C(O2)CO)O)O", "pka": 4.6, "type": "base", "baseSol": 50, "logP": -1, "molarMass": 244.2, "hansenParams": { "dD": 15.8, "dP": 15.0, "dH": 40.0 }, "molarVolume": 244.2 },
+            "gemcitabine": { "name": "Gemcitabine", "smiles": "C1=CN(C(=O)N=C1N)[C@H]2C([C@@H]([C@H](O2)CO)O)(F)F", "pka": 3.6, "type": "base", "baseSol": 15.3, "logP": -1.4, "molarMass": 263.2, "hansenParams": { "dD": 16.5, "dP": 13.0, "dH": 24.0 }, "molarVolume": 247.0 },
+            "leucovorin": { "name": "Leucovorin", "smiles": "C1C(N(C2=C(N1)N=C(NC2=O)N)C=O)CNC3=CC=C(C=C3)C(=O)N[C@@H](CCC(=O)O)C(=O)O", "pka": 3.1, "type": "acid", "baseSol": 0.4, "logP": -1.8, "molarMass": 471.5, "hansenParams": { "dD": 19.0, "dP": 14.0, "dH": 18.0 }, "molarVolume": 454.0 },
+            "carfilzomib": { "name": "Carfilzomib", "smiles": "CC(C)C[C@@H](C(=O)[C@]1(CO1)C)NC(=O)[C@H](CC2=CC=CC=C2)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCC3=CC=CC=C3)NC(=O)CN4CCOCC4", "pka": 3.5, "type": "acid", "baseSol": 0.001, "logP": 4.20, "molarMass": 719.92, "hansenParams": { "dD": 19.0, "dP": 8.0, "dH": 10.0 }, "molarVolume": 654.0 }
+        }`;
+        const knownToxicityOverrides = {
+          "carfilzomib": {
+            correctClass: 2,
+            correctLD50: "50 mg/kg",
+            reason: "LD50 reported as 20–100 mg/kg; model overestimates safety",
+            warning: "⚠️ Carfilzomib is known to be Class 2 toxic with low LD50. Model may underpredict acute toxicity."
+          },
+          "azacitidine": {
+            correctClass: 2,
+            correctLD50: "200 mg/kg",
+            reason: "Literature indicates high toxicity; hepatotoxic, mutagenic",
+            warning: "⚠️ Azacitidine has severe toxicological profiles. Prediction likely underestimates risk."
+          },
+          "cyclophosphamide": {
+            correctClass: 3,
+            correctLD50: "150 mg/kg",
+            reason: "Known carcinogen; high-dose toxicity established",
+            warning: "⚠️ Cyclophosphamide is cytotoxic and carcinogenic. Adjust for therapeutic index."
+          }
+        };
+        const literatureSolventSupport = {
+          "azacitidine": ["Water", "Glycerin"],
+          "carfilzomib": ["DMSO", "Cremophor EL"],
+          "paracetamol": ["PEG 400", "Propylene Glycol"]
+        };
+
+        // --- Dashboard Navigation & Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize data from "external" sources
+            solvents = JSON.parse(solvents_json);
+            drugDatabase = JSON.parse(drug_database_json);
+            
+            // Initialize other global variables
+            fullResults = [];
+            structuralAnalysisResult = {};
+            degradationPlotData = [];
+            chatHistory = [{ role: "model", parts: [{ text: "Hello! I am the AI assistant, now fully enabled. How can I help you with your formulation and pre-formulation profiling today?" }] }];
+            browseHistory = [];
+
+            // Setup UI
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            const pages = document.querySelectorAll('.page-content');
+            const launchBtn = document.getElementById('launch-profiler-btn');
+            const dashboardLayout = document.getElementById('dashboard-layout');
+            const homeScreen = document.getElementById('home-screen');
+            const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+            const sidebar = document.getElementById('sidebar');
+
+            function showPage(pageId) {
+                pages.forEach(page => page.classList.remove('active'));
+                document.getElementById(pageId).classList.add('active');
+                sidebarLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.page === pageId);
+                });
+                if (window.innerWidth < 1024) {
+                    sidebar.classList.remove('open');
+                }
+            }
+
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showPage(e.currentTarget.dataset.page);
+                });
+            });
+
+            launchBtn.addEventListener('click', () => {
+                homeScreen.style.display = 'none';
+                dashboardLayout.classList.remove('hidden');
+                dashboardLayout.classList.add('flex');
+            });
+            
+            if (sidebarToggleBtn) {
+                sidebarToggleBtn.addEventListener('click', () => {
+                    sidebar.classList.toggle('open');
+                });
+            }
+
+            initializeCoreFunctionality();
+            loadStateFromStorage(); 
+            initializeXRDTool(); // Initialize the new XRD tool
+        });
+
+        // --- Main Application Initialization ---
+        function initializeCoreFunctionality() {
+            cosolventData = {
+                propyleneglycol: { sigma: 3.5 },
+                peg400: { sigma: 5.0 },
+                ethanol: { sigma: 4.0 },
+                dmso: { sigma: 4.5 }
+            };
+            
+            const sS = document.getElementById('solvents');
+            if(sS) {
+                sS.innerHTML = ''; // Clear existing options
+                for (const k in solvents) {
+                    const opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = solvents[k].name;
+                    sS.appendChild(opt)
+                }
+            }
+            
+            // Attach event listeners
+            if(document.getElementById('print-summary-btn')) document.getElementById('print-summary-btn').addEventListener('click', () => window.print());
+            if(document.getElementById('export-excel-btn')) document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+            if(document.getElementById('export-degradation-csv')) document.getElementById('export-degradation-csv').addEventListener('click', exportDegradationDataToCSV);
+            
+            const ivFluidSelect = document.getElementById('ivFluid');
+            if(ivFluidSelect) ivFluidSelect.addEventListener('change', function() {
+                const customContainer = document.getElementById('customIvPhContainer');
+                customContainer.classList.toggle('hidden', this.value !== 'custom');
+                predictPrecipitationRisk();
+            });
+
+            const formulationCosolventSelect = document.getElementById('formulationCosolvent');
+            if(formulationCosolventSelect) formulationCosolventSelect.addEventListener('change', function() {
+                const customContainer = document.getElementById('customCosolventContainer');
+                customContainer.classList.toggle('hidden', this.value !== 'custom');
+                predictPrecipitationRisk();
+            });
+
+            ['drugConcentration', 'cosolventPercent', 'drugVolume', 'ivBagVolume', 'customIvPh', 'customCosolventSigma'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.addEventListener('input', predictPrecipitationRisk);
+            });
+
+            const chatFab = document.getElementById('chatFab');
+            if(chatFab) chatFab.addEventListener('click', toggleChat);
+            
+            const chatInput = document.getElementById('chatInput');
+            if(chatInput) {
+                chatInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+                });
+                chatInput.addEventListener('input', function() {
+                    this.style.height = 'auto';
+                    this.style.height = (this.scrollHeight) + 'px';
+                });
+            }
+            
+            // Add event listeners for saving state
+            const inputsToSave = document.querySelectorAll('input[type=text], input[type=number], input[type=checkbox], textarea, select');
+            inputsToSave.forEach(input => {
+                input.addEventListener('change', saveStateToStorage);
+                if (input.type !== 'range') {
+                     input.addEventListener('keyup', saveStateToStorage);
+                }
+            });
+
+            checkApiKeyStatus(); // Check and display API key status on load
+            showOutputView(null, 'formattedResultsView');
+        }
+        
+        // --- State Management (LocalStorage) ---
+        function saveStateToStorage() {
+            const state = {};
+            const inputsToSave = document.querySelectorAll('input[type=text], input[type=number], input[type=checkbox], textarea, select');
+            inputsToSave.forEach(input => {
+                if (input.id) {
+                    if (input.type === 'checkbox') {
+                        state[input.id] = input.checked;
+                    } else if (input.multiple) {
+                        state[input.id] = Array.from(input.selectedOptions).map(opt => opt.value);
+                    } else {
+                        state[input.id] = input.value;
+                    }
+                }
+            });
+            localStorage.setItem('injexSMARTState', JSON.stringify(state));
+            localStorage.setItem('injexSMARTHistory', JSON.stringify(browseHistory));
+        }
+
+        function loadStateFromStorage() {
+            const savedState = localStorage.getItem('injexSMARTState');
+            if (savedState) {
+                const state = JSON.parse(savedState);
+                Object.keys(state).forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input) {
+                         if (input.type === 'checkbox') {
+                            input.checked = state[id];
+                        } else if (input.multiple) {
+                            Array.from(input.options).forEach(opt => {
+                                opt.selected = state[id].includes(opt.value);
+                            });
+                        } else {
+                            input.value = state[id];
+                        }
+                    }
+                });
+            }
+            const savedHistory = localStorage.getItem('injexSMARTHistory');
+            if (savedHistory) {
+                browseHistory = JSON.parse(savedHistory);
+            }
+            renderBrowseHistory();
+        }
+        
+        function clearAllData() {
+            if (confirm("Are you sure you want to clear all saved data? This action cannot be undone.")) {
+                localStorage.removeItem('injexSMARTState');
+                localStorage.removeItem('injexSMARTHistory');
+                location.reload();
+            }
+        }
+
+        // --- API Key Management ---
+        function getApiKey() {
+            // The API key is now hardcoded as requested.
+            return "AIzaSyD5ynnKgOnl6-b46rh6rhIVT8ZOK-XT7-E";
+        }
+
+        function checkApiKeyStatus() {
+            const statusDiv = document.getElementById('apiKeyStatus');
+            const apiKey = getApiKey();
+            if (apiKey) {
+                statusDiv.innerHTML = `<p class="status-success">AI features are enabled.</p>`;
+            } else {
+                // This case should not be reached anymore, but kept for robustness.
+                statusDiv.innerHTML = `<p class="status-error">API Key not found. AI features are disabled.</p>`;
+            }
+        }
+
+        // --- All Application Functions ---
+        function getCssVariable(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+        
+        function showOutputView(evt, viewId) {
+            const views = document.querySelectorAll('.output-view');
+            views.forEach(v => v.classList.remove('active'));
+            const buttons = document.querySelectorAll('.output-toggle-button');
+            buttons.forEach(b => b.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            if (evt && evt.target) {
+                evt.target.classList.add('active');
+            } else {
+                const correspondingButton = document.querySelector(`.output-toggle-button[onclick*="'${viewId}'"]`);
+                if(correspondingButton) correspondingButton.classList.add('active');
+            }
+        }
+
+        function calcHansenDist(d1, p1, h1, d2, p2, h2) { return Math.sqrt(4 * Math.pow(d1 - d2, 2) + Math.pow(p1 - p2, 2) + Math.pow(h1 - h2, 2)) }
+        
+        function calcHildebrandDelta(dD, dP, dH) { return Math.sqrt(Math.pow(dD, 2) + Math.pow(dP, 2) + Math.pow(dH, 2)) }
+        
+        function calcHildebrandDiff(drugTotal, solvTotal) { return Math.abs(drugTotal - solvTotal) }
+        
+        function calcPkaPhSol(s0, pKa, pH, molType) { if (isNaN(s0) || s0 <= 0) return 0.0001; if (molType === 'acid') return s0 * (1 + Math.pow(10, pH - pKa)); if (molType === 'base') return s0 * (1 + Math.pow(10, pKa - pH)); return s0 }
+        
+        function loadDrug(dK) { 
+            const d = drugDatabase[dK]; 
+            if (d) { 
+                document.getElementById('smiles').value = d.smiles; 
+                document.getElementById('pka').value = d.pka; 
+                document.getElementById('molType').value = d.type; 
+                document.getElementById('baseSol').value = d.baseSol; 
+                document.getElementById('logP').value = d.logP; 
+                document.getElementById('molarVolume').value = d.molarVolume; 
+                document.getElementById('molarMass').value = d.molarMass; 
+                document.getElementById('deltaD').value = d.hansenParams.dD; 
+                document.getElementById('deltaP').value = d.hansenParams.dP; 
+                document.getElementById('deltaH').value = d.hansenParams.dH; 
+                updateHildebrandFromHansen(); 
+                showDetStat(`Loaded "${d.name}" properties from database.`, 'success'); 
+                updateExternalLinks(d.name, d.smiles);
+                saveStateToStorage(); 
+                addHistoryEntry(d.name, d.smiles);
+            } else { 
+                showDetStat(`Drug "${dK}" not found in database.`, 'error'); 
+                updateExternalLinks(null, null); 
+            } 
+        }
+        
+        function detectDrugProperties() { 
+            const inp = document.getElementById('smiles').value.trim(); 
+            if (!inp) { 
+                showDetStat('Please enter a SMILES string or drug name.', 'warning'); 
+                return;
+            } 
+            for (const k in drugDatabase) { 
+                if (drugDatabase[k].name.toLowerCase() === inp.toLowerCase() || k === inp.toLowerCase()) { 
+                    loadDrug(k); 
+                    return;
+                } 
+            } 
+            if (inp.length > 5 && (inp.includes('=') || inp.includes('C') || inp.includes('c') || inp.includes('N') || inp.includes('O'))) { 
+                try { 
+                    const cC = (inp.match(/[cC]/g) || []).length; 
+                    const oC = (inp.match(/[oO]/g) || []).length; 
+                    const nC = (inp.match(/[nN]/g) || []).length; 
+                    const sC = (inp.match(/[sS]/g) || []).length; 
+                    const hC = (inp.match(/[fF]|[cC][lL]|[bB][rR]|[iI]/g) || []).length; 
+                    const pC = (inp.match(/[pP]/g) || []).length; 
+                    let eD = 16 + .08 * cC + .5 * hC; 
+                    let eP = 4 + 1.2 * oC + 1 * nC + .7 * sC; 
+                    let eH = 5 + 2 * oC + 1.5 * nC; 
+                    let epKa = 7; 
+                    let eT = 'neutral'; 
+                    if (inp.includes('C(=O)O') || inp.includes('c1ccccc1S(=O)(=O)O')) { epKa = 4.5; eT = 'acid' } 
+                    else if (inp.includes('N') && !inp.includes('C(=O)N') && !inp.includes('S(=O)(=O)N')) { epKa = 9.5; eT = 'base' } 
+                    let eLp = .15 * cC - .2 * oC - .3 * nC + .1 * hC; 
+                    let eMv = 15 * cC + 10 * oC + 12 * nC + 18 * hC; 
+                    let eMM = 12.01 * cC + 16.00 * oC + 14.01 * nC + 32.07 * sC + 30.97 * pC + 1.008 * ((inp.match(/[hH]/g) || []).length) + 35.45 * ((inp.match(/Cl/g) || []).length); 
+                    let eBs = Math.pow(10, -(.5 * eLp + Math.abs(epKa - 7) * .1)) * 100; 
+                    eD = isNaN(eD) ? 18 : eD; 
+                    eP = isNaN(eP) ? 10 : eP; 
+                    eH = isNaN(eH) ? 15 : eH; 
+                    epKa = isNaN(epKa) ? 7 : epKa; 
+                    eLp = isNaN(eLp) ? 0 : eLp; 
+                    eMv = isNaN(eMv) || eMv <= 0 ? 150 : eMv; 
+                    eMM = isNaN(eMM) || eMM <= 0 ? 300 : eMM; 
+                    eBs = isNaN(eBs) || eBs <= 0 ? 1 : eBs; 
+                    document.getElementById('pka').value = epKa.toFixed(1); 
+                    document.getElementById('molType').value = eT; 
+                    document.getElementById('baseSol').value = eBs.toFixed(3); 
+                    document.getElementById('logP').value = eLp.toFixed(2); 
+                    document.getElementById('molarVolume').value = eMv.toFixed(1); 
+                    document.getElementById('molarMass').value = eMM.toFixed(2); 
+                    document.getElementById('deltaD').value = eD.toFixed(1); 
+                    document.getElementById('deltaP').value = eP.toFixed(1); 
+                    document.getElementById('deltaH').value = eH.toFixed(1); 
+                    updateHildebrandFromHansen(); 
+                    showDetStat('Properties estimated locally from SMILES. Please verify for accuracy.', 'warning'); 
+                    updateExternalLinks(null, inp); 
+                    saveStateToStorage(); 
+                    addHistoryEntry(document.getElementById('productName').value || 'Estimated from SMILES', inp); 
+                } catch (e) { 
+                    showDetStat('Error parsing or estimating from SMILES. Check format.', 'error'); 
+                    updateExternalLinks(null, null); 
+                } 
+            } else { 
+                showDetStat('Drug not found. Please enter a valid SMILES or manually input parameters.', 'warning'); 
+                updateExternalLinks(inp, null); 
+            } 
+        }
+        
+        function updateHildebrandFromHansen() { const dD = parseFloat(document.getElementById('deltaD').value) || 0; const dP = parseFloat(document.getElementById('deltaP').value) || 0; const dH = parseFloat(document.getElementById('deltaH').value) || 0; const dT = Math.sqrt(dD * dD + dP * dP + dH * dH); document.getElementById('deltaTotal').value = dT.toFixed(1) }
+        
+        function showDetStat(msg, type) { const sD = document.getElementById('detectionStatus'); sD.className = `status-${type}`; sD.textContent = msg }
+        
+        function copySmiles() { const s = document.getElementById('smiles'); if (s.value) { s.select(); s.setSelectionRange(0, 99999); try { document.execCommand('copy'); showDetStat('SMILES copied!', 'success'); } catch (e) { showDetStat('Copy failed.', 'error'); } window.getSelection().removeAllRanges(); } else { showDetStat('No SMILES to copy.', 'warning'); } }
+        
+        function updateExternalLinks(drugName, smiles) { const l = document.getElementById('externalLinks'); const q = drugName || smiles; if (!q) { l.style.display = 'none'; return; } const e = encodeURIComponent(q); document.getElementById('pubchemLink').href = `https://pubchem.ncbi.nlm.nih.gov/search/#query=${e}`; document.getElementById('chemblLink').href = `https://www.ebi.ac.uk/chembl/g/#search_results/all/query=${e}`; document.getElementById('reaxysLink').href = `https://www.reaxys.com/reaxys/secured/search.do?query=${e}`; document.getElementById('keggLink').href = `https://www.genome.jp/dbget-bin/www_bfind_sub?mode=bfind&keywords=${e}`; document.getElementById('swissadmeLink').href = 'http://www.swissadme.ch/'; document.getElementById('pkcsmLink').href = 'http://biosig.unimelb.edu.au/pkcsm/prediction'; const d = document.getElementById('drugbankLink'); if (drugName) { d.href = `https://go.drugbank.com/unearth/q?query=${encodeURIComponent(drugName)}`; d.style.display = 'inline'; } else { d.style.display = 'none'; } l.style.display = 'block'; }
+        
+        function addCustomSolvent() { const c = document.getElementById('customSolventsContainer'); const nD = document.createElement('div'); nD.className = 'custom-solvent-item flex items-center gap-3 mb-3'; nD.innerHTML = `<input type="text" placeholder="Name" class="custom-name flex-1"><input type="number" placeholder="δD" class="custom-dd flex-1" step="0.1"><input type="number" placeholder="δP" class="custom-dp flex-1" step="0.1"><input type="number" placeholder="δH" class="custom-dh flex-1" step="0.1"><button class="btn-danger btn-small" onclick="removeCustomSolvent(this)">-</button>`; c.appendChild(nD) }
+        
+        function removeCustomSolvent(btn) { btn.parentElement.remove() }
+        
+        function analyzeStructureForDegradation(smiles) { const a = { Hydrolysis: { Ester: { pattern: /C\(=O\)O[C|c]/, products: 'Carboxylic Acid + Alcohol', risk: 1.5, reaction: "R-C(=O)O-R' + H₂O → R-COOH + R'-OH", getImpurityImg: (n, d) => `https://placehold.co/400x100/e0f2fe/1e40af?text=${encodeURIComponent(d||'Drug')}+${encodeURIComponent(n)}+Degradation`, deepDive: "<h5>Mechanism & Mitigation</h5><p>Esters are highly susceptible to both acid and base-catalyzed hydrolysis. The reaction rate is typically lowest at pH 3-5. <b>Mitigation:</b> Formulate at the pH of maximum stability, reduce water activity (lyophilization, co-solvents), or use a more stable pro-drug if possible.</p>" }, Amide: { pattern: /C\(=O\)N/, products: 'Carboxylic Acid + Amine', risk: 1.2, reaction: "R-C(=O)NH-R' + H₂O → R-COOH + R'-NH₂", getImpurityImg: (n, d) => `https://placehold.co/400x100/e0f2fe/1e40af?text=${encodeURIComponent(d||'Drug')}+${encodeURIComponent(n)}+Degradation`, deepDive: "<h5>Mechanism & Mitigation</h5><p>Amides are generally more stable than esters but will still hydrolyze under strong acidic or basic conditions. <b>Mitigation:</b> Similar to esters, control pH and water activity.</p>" } }, Oxidation: { Phenol: { pattern: /c1((?=.*O))/, products: 'Quinone-type structures', risk: 1.4, reaction: "Ar-OH → O=Ar=O (Quinone)", getImpurityImg: (n, d) => `https://placehold.co/400x100/ffe4e6/be123c?text=${encodeURIComponent(d||'Drug')}+${encodeURIComponent(n)}+Degradation`, deepDive: "<h5>Mechanism & Mitigation</h5><p>Phenolic moieties are easily oxidized, especially in the presence of trace metal ions (Fe³⁺, Cu²⁺) and light. <b>Mitigation:</b> Use antioxidants (e.g., ascorbic acid), chelating agents (EDTA), and light-protective packaging. Process under a nitrogen blanket.</p>" }, Thioether: { pattern: /S[C|c]/, products: 'Sulfoxide, Sulfone', risk: 1.6, reaction: "R-S-R' → R-S(=O)-R' → R-S(=O)₂-R'", getImpurityImg: (n, d) => `https://placehold.co/400x100/ffe4e6/be123c?text=${encodeURIComponent(d||'Drug')}+${encodeURIComponent(n)}+Degradation`, deepDive: "<h5>Mechanism & Mitigation</h5><p>Thioethers readily oxidize to sulfoxides and then more slowly to sulfones. <b>Mitigation:</b> Use low-peroxide grade excipients, add antioxidants, and consider a nitrogen blanket.</p>" } }, Photodegradation: { 'Unsaturated Alkene': { pattern: /C=C/, products: 'Epoxides, cleaved products', risk: 1.1, reaction: "R-CH=CH-R' + [O] → R-CH(O)CH-R'", getImpurityImg: (n, d) => `https://placehold.co/400x100/fffbeb/b45309?text=${encodeURIComponent(d||'Drug')}+${encodeURIComponent(n)}+Degradation`, deepDive: "<h5>Mechanism & Mitigation</h5><p>Conjugated double bonds can absorb UV/Vis light, leading to excited states that can undergo various reactions. <b>Mitigation:</b> Mandatory ICH Q1B photostability testing. Use of amber or opaque packaging is essential.</p>" } } }; const f = { hasPrimaryAmine: /N([H_]*)C/.test(smiles.replace(/\[nH\]/g, '')) && !/C\(=O\)N/.test(smiles), hasSecondaryAmine: /N[H][C|c]/.test(smiles) && !/C\(=O\)N/.test(smiles), hasTertiaryAmine: /N\([C|c]\)\([C|c]\)[C|c]/.test(smiles) && !smiles.includes('N(C)(C)C(=N)'), hasEster: /C\(=O\)O[C|c]/.test(smiles), hasAldehyde: /C\(=O\)H/.test(smiles), isPhotolabile: /C=C/.test(smiles) || /c[1-6].*[F|Cl|Br|I]/.test(smiles), isGenotoxicRisk: /N-N=O/.test(smiles) }; const p = {}; let r = 1.0, h = false, o = false; for (const k in a) { for (const n in a[k]) { const t = a[k][n]; if (t.pattern.test(smiles)) { if (!p[k]) { p[k] = { alerts: [], reactions: [], images: [], deepDives: [] }; } p[k].alerts.push({ name: n, products: t.products }); p[k].reactions.push(t.reaction); p[k].images.push(t.getImpurityImg); p[k].deepDives.push(t.deepDive); r *= t.risk; if (k === 'Hydrolysis') h = true; if (k.includes('Oxidation')) o = true; } } } return { pathways: p, riskFactor: r, hasHydrolyticGroup: h, hasOxidativeGroup: o, functionalGroups: f }; }
+        
+        function calculateDegradation(structuralAnalysis) {
+            const timeDays = parseFloat(document.getElementById('degradationTime').value);
+            const lightExposure = document.getElementById('lightExposure').value;
+            const hasOxidizer = document.getElementById('oxidizingAgent').checked;
+            const hasMetalIons = document.getElementById('metalIons').checked;
+            const humidity = parseFloat(document.getElementById('humiditySlider').value);
+            const logP = parseFloat(document.getElementById('logP').value);
+            const molType = document.getElementById('molType').value;
+            const tempIncrement = parseFloat(document.getElementById('tempIncrementSlider').value);
+
+            const phRange = document.getElementById('phRange').value.split('-').map(Number);
+            const pH = (phRange[0] + phRange[1]) / 2;
+
+            const baseTempRange = document.getElementById('tempRange').value.split('-').map(Number);
+            const baseTempC = (baseTempRange[0] + baseTempRange[1]) / 2;
+
+            const Ea_assumed = 83140; // J/mol
+            const R = 8.314; // J/(mol·K)
+            const T_ref = 298.15; // 25°C in Kelvin
+
+            degradationPlotData = []; // Clear previous data
+
+            let summaryPhFactor = 1.0, summaryTempFactor = 1.0, summaryHumidityFactor = 1.0, summaryLightFactor = 1.0, summaryOxidizerFactor = 1.0, summaryMetalFactor = 1.0;
+
+            for (let i = 0; i <= tempIncrement; i += 2) {
+                const currentTempC = baseTempC + i;
+                const currentTempK = currentTempC + 273.15;
+
+                let k_base = 0.0005 + (Math.abs(logP) * 0.0001);
+                k_base *= structuralAnalysis.riskFactor;
+
+                const tempFactor = Math.exp((Ea_assumed / R) * (1 / T_ref - 1 / currentTempK));
+                let k_eff = k_base * tempFactor;
+
+                const optimal_pH = (molType === 'acid') ? 4 : (molType === 'base') ? 8 : 7;
+                const pH_distance = Math.abs(pH - optimal_pH);
+                const stressPhFactor = (pH <= 3 || pH >= 11) ? 2.0 : 1.0;
+                const phFactor = Math.pow(1.5, pH_distance) * stressPhFactor;
+                k_eff *= phFactor;
+
+                const humidityFactor = structuralAnalysis.hasHydrolyticGroup ? (1 + (humidity / 100)) : 1.0;
+                k_eff *= humidityFactor;
+
+                let lightFactor = 1.0;
+                if (lightExposure === 'ambient') lightFactor = 2.0;
+                else if (lightExposure === 'uv') lightFactor = 10.0;
+                k_eff *= lightFactor;
+                
+                const oxidizerFactor = hasOxidizer ? 5.0 : 1.0;
+                k_eff *= oxidizerFactor;
+
+                const metalFactor = (hasMetalIons && structuralAnalysis.hasOxidativeGroup) ? 4.0 : 1.0;
+                k_eff *= metalFactor;
+
+                const percentRemaining = 100 * Math.exp(-k_eff * timeDays);
+                const percentDegraded = 100 - percentRemaining;
+
+                degradationPlotData.push({ temperature: currentTempC, percentRemaining, percentDegraded, k_eff });
+
+                if (i === 0) {
+                    summaryPhFactor = phFactor;
+                    summaryTempFactor = tempFactor;
+                    summaryHumidityFactor = humidityFactor;
+                    summaryLightFactor = lightFactor;
+                    summaryOxidizerFactor = oxidizerFactor;
+                    summaryMetalFactor = metalFactor;
+                }
+            }
+
+            const resultsDiv = document.getElementById('degradationResults');
+            const infoP = document.getElementById('degradationInfo');
+            let summary = `After <b>${timeDays} days</b> under specified conditions (Base Temp: ${baseTempC}°C, pH: ${pH}, RH: ${humidity}%):<br>`;
+            degradationPlotData.forEach(data => {
+                summary += `At <b>${data.temperature}°C</b>: Predicted Amount Degraded: <b style="color: #991b1b;">${data.percentDegraded.toFixed(2)}%</b> | Remaining: <b style="color: #166534;">${data.percentRemaining.toFixed(2)}%</b><br>`;
+            });
+            summary += `<br><small><b>Contributing Factors Analysis:</b><br>
+                - <b>Structural Risk:</b> ${structuralAnalysis.riskFactor.toFixed(2)}x<br>
+                - <b>Temperature (Arrhenius):</b> ${summaryTempFactor.toFixed(2)}x<br>
+                - <b>pH Stress:</b> ${summaryPhFactor.toFixed(2)}x<br>
+                - <b>Humidity:</b> ${summaryHumidityFactor.toFixed(2)}x<br>
+                - <b>Light:</b> ${summaryLightFactor.toFixed(1)}x<br>
+                - <b>Oxidation:</b> ${summaryOxidizerFactor.toFixed(1)}x<br>
+                - <b>Metal Catalysis:</b> ${summaryMetalFactor.toFixed(1)}x
+            </small>`;
+            infoP.innerHTML = summary;
+            resultsDiv.style.display = 'block';
+            plotDegradationTrends(degradationPlotData);
+        }
+
+        function plotDegradationTrends(data) {
+            const temperatures = data.map(d => d.temperature);
+            const percentRemaining = data.map(d => d.percentRemaining);
+            const percentDegraded = data.map(d => d.percentDegraded);
+            const traceRemaining = { x: temperatures, y: percentRemaining, mode: 'lines+markers', name: '% Remaining', marker: { color: '#10b981', size: 8 }, line: { width: 3 } };
+            const traceDegraded = { x: temperatures, y: percentDegraded, mode: 'lines+markers', name: '% Degraded', marker: { color: '#ef4444', size: 8 }, line: { width: 3 } };
+            const layout = { title: 'Degradation Trendlines vs. Temperature', xaxis: { title: 'Temperature (°C)', tickmode: 'array', tickvals: temperatures, ticktext: temperatures.map(t => `${t}°C`) }, yaxis: { title: 'Percentage (%)', range: [0, 100] }, hovermode: 'closest', paper_bgcolor: '#ffffff', plot_bgcolor: '#f8fafc', font: { family: 'Inter, sans-serif', color: '#1e293b' }, responsive: true };
+            Plotly.newPlot('degradationChart', [traceRemaining, traceDegraded], layout);
+        }
+        
+        function exportDegradationDataToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,Temperature (°C),Percent Remaining (%),Percent Degraded (%)\n";
+            degradationPlotData.forEach(row => {
+                csvContent += `${row.temperature},${row.percentRemaining.toFixed(2)},${row.percentDegraded.toFixed(2)}\n`;
+            });
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "injexsmart_degradation_data.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function runPreformulationAnalysis() {
+            const dPka = parseFloat(document.getElementById('pka').value);
+            const dMT = document.getElementById('molType').value;
+            const dBS = parseFloat(document.getElementById('baseSol').value);
+            const logP = parseFloat(document.getElementById('logP').value);
+            const molarMass = parseFloat(document.getElementById('molarMass').value);
+            const dd = parseFloat(document.getElementById('deltaD').value);
+            const dp = parseFloat(document.getElementById('deltaP').value);
+            const dh = parseFloat(document.getElementById('deltaH').value);
+            const dR = parseFloat(document.getElementById('ra').value);
+            const smiles = document.getElementById('smiles').value;
+            const productName = document.getElementById('productName').value.trim();
+
+            if (isNaN(dPka) || isNaN(dBS) || isNaN(dd) || isNaN(dp) || isNaN(dh) || isNaN(dR) || dR <= 0 || isNaN(logP) || !smiles) {
+                showDetStat('Please ensure all drug parameters are entered correctly.', 'error');
+                return;
+            }
+            
+            structuralAnalysisResult = analyzeStructureForDegradation(smiles);
+
+            // --- Advanced Toxicology Intelligence Logic ---
+            const currentSmiles = document.getElementById('smiles').value;
+            let drugKey = null;
+            for (const key in drugDatabase) {
+                if (drugDatabase[key].smiles === currentSmiles) {
+                    drugKey = key;
+                    break;
+                }
+            }
+            const overrideData = drugKey ? knownToxicityOverrides[drugKey] : null;
+
+            if (overrideData) {
+                showToxicityResult(overrideData.correctClass, overrideData.correctLD50, overrideData.warning);
+            } else {
+                 // Basic QSAR estimation for unknown compounds
+                const estimatedLD50 = 1000 / (logP + 1) + (molarMass / 10);
+                let estimatedClass = 6;
+                if (estimatedLD50 < 5) estimatedClass = 1;
+                else if (estimatedLD50 < 50) estimatedClass = 2;
+                else if (estimatedLD50 < 300) estimatedClass = 3;
+                else if (estimatedLD50 < 2000) estimatedClass = 4;
+                else if (estimatedLD50 < 5000) estimatedClass = 5;
+
+                showToxicityResult(`${estimatedClass} (QSAR Est.)`, `${estimatedLD50.toFixed(0)} (QSAR Est.)`, "This is a preliminary, unvalidated QSAR estimation. A full toxicological assessment is required.");
+            }
+
+            // E&L Risk Logic with Simulation Data
+            const tpsaProxy = ((smiles.match(/[oOnN]/g) || []).length * 15).toFixed(1); // Simple TPSA proxy
+            const interactionScore = (logP > 3 && tpsaProxy < 50) ? 4.5 : (logP > 2 ? 3.0 : 1.5);
+            const elRisk = interactionScore > 4 ? 'High' : interactionScore > 2.5 ? 'Medium' : 'Low';
+            const elComment = elRisk === 'High' ? 'High lipophilicity (LogP > 3) and low polarity suggest strong interaction with plastic packaging.' : elRisk === 'Medium' ? 'Moderate lipophilicity suggests potential for interaction with packaging components.' : 'Low lipophilicity suggests minimal risk of leaching from standard polymers.';
+            const elSimData = {
+                functionalGroups: `Ester: ${structuralAnalysisResult.functionalGroups.hasEster}, Amide: ${structuralAnalysisResult.functionalGroups.hasAmide || false}`,
+                packagingAssumption: "USP Class VI plastic (e.g., LDPE, HDPE)",
+                tpsa: `${tpsaProxy} Å² (estimated)`,
+                interactionScore: `${interactionScore}/5.0`,
+                justification: elComment
+            };
+            showElRisk(elRisk, elComment, elSimData);
+
+            // Nitrosamine Risk Logic with Simulation Data
+            const { hasSecondaryAmine, hasTertiaryAmine } = structuralAnalysisResult.functionalGroups;
+            let nitroScore = 0.1; // Base score
+            let calculationSteps = ["Base Risk Score: 0.1"];
+
+            if (hasSecondaryAmine) {
+                nitroScore += 0.65;
+                calculationSteps.push("+0.65 (Secondary Amine detected)");
+            }
+            if (hasTertiaryAmine) {
+                nitroScore += 0.20;
+                calculationSteps.push("+0.20 (Tertiary Amine detected)");
+            }
+            nitroScore = Math.min(nitroScore, 1.0); // Cap the score at 1.0
+
+            const nitroMessage = nitroScore > 0.7 ? "High risk: Contains potent nitrosamine precursors." : nitroScore > 0.3 ? "Medium risk: Contains potential nitrosamine precursors." : "Low risk: No primary nitrosamine precursors detected.";
+            
+            const nitroSimData = {
+                amines: `Secondary: ${hasSecondaryAmine}, Tertiary: ${hasTertiaryAmine}`,
+                rules: `N-Nitrosation Check: ${hasSecondaryAmine || hasTertiaryAmine ? 'FAIL (Precursor present)' : 'PASS'}`,
+                riskFactor: `Structural Trigger: ${hasSecondaryAmine ? 'High' : (hasTertiaryAmine ? 'Medium' : 'Low')}`,
+                calculation: calculationSteps.join('\n') + `\n---------------------------------\nFinal Score = ${nitroScore.toFixed(2)}`
+            };
+            showNitrosamineRisk(nitroScore.toFixed(2), nitroMessage, nitroSimData);
+
+
+            const pathwayDiv = document.getElementById('pathwayResults');
+            const pathwayInfo = document.getElementById('pathwayInfo');
+            pathwayInfo.innerHTML = ''; 
+
+            if(Object.keys(structuralAnalysisResult.pathways).length > 0) {
+                let pathwayHTML = '';
+                for(const pathwayName in structuralAnalysisResult.pathways) {
+                    const pathwayData = structuralAnalysisResult.pathways[pathwayName];
+                    let borderColor = '#94a3b8'; let icon = '🔬';
+                    if (pathwayName === 'Hydrolysis') { borderColor = '#3b82f6'; icon = '💧'; }
+                    if (pathwayName === 'Oxidation') { borderColor = '#ef4444'; icon = '🔥'; }
+                    if (pathwayName === 'Photodegradation') { borderColor = '#eab308'; icon = '☀️'; }
+                    const impurityImageUrl = pathwayData.images[0](pathwayData.alerts[0].name, productName);
+                    pathwayHTML += `<div class="pathway-card" style="border-left-color: ${borderColor}"><h4 class="text-lg font-bold text-slate-800 text-left mb-3 flex items-center"><span class="text-2xl mr-3">${icon}</span> ${pathwayName} Pathway</h4><p class="text-sm mb-2"><b>Vulnerable Groups:</b> ${pathwayData.alerts.map(a => a.name).join(', ')}</p><p class="text-sm mb-3"><b>Potential Impurities:</b> ${[...new Set(pathwayData.alerts.map(a => a.products))].join(', ')}</p><h5 class="text-sm font-semibold mb-2">Generic Transformation:</h5><pre>${pathwayData.reactions.join('\n')}</pre><div class="impurity-structure" style="border: 1px solid var(--border-light); border-radius: 10px; margin-top: 15px; padding: 15px; background-color: #fff;"><h5 class="text-sm font-semibold mb-2 text-left">Illustrative Impurity Formation:</h5><img src="${impurityImageUrl}" alt="Generic impurity structure" class="mx-auto"></div><div class="deep-dive" style="background-color: #f0f4f8; border: 1px solid var(--border-medium); border-radius: 10px; padding: 20px; margin-top: 20px;">${pathwayData.deepDives.join('<hr class="my-2 border-slate-300">')}</div></div>`;
+                }
+                pathwayInfo.innerHTML = pathwayHTML + `<p class="text-xs text-slate-500 mt-4">Note: Illustrative formations are generic representations. Precise prediction requires advanced tools and experimental validation.</p>`;
+                pathwayDiv.style.display = 'block';
+            } else {
+                pathwayInfo.innerHTML = '<p>No common structural alerts for degradation were identified.</p>';
+                pathwayDiv.style.display = 'block';
+            }
+
+            const pR = document.getElementById('phRange').value.split('-').map(Number);
+            const cP = (pR[0] + pR[1]) / 2;
+            const dHl = calcHildebrandDelta(dd, dp, dh);
+            let sS = [];
+            Array.from(document.getElementById('solvents').selectedOptions).forEach(opt => {
+                if (solvents[opt.value]) sS.push(solvents[opt.value]);
+            });
+            document.querySelectorAll('#customSolventsContainer .custom-solvent-item').forEach(itm => {
+                const n = itm.querySelector('.custom-name').value.trim();
+                const cD = parseFloat(itm.querySelector('.custom-dd').value);
+                const cP = parseFloat(itm.querySelector('.custom-dp').value);
+                const cH = parseFloat(itm.querySelector('.custom-dh').value);
+                if (n && !isNaN(cD) && !isNaN(cP) && !isNaN(cH)) sS.push({ name: n, dD: cD, dP: cP, dH: cH, molarVolume: 100 });
+            });
+            if (sS.length === 0) { showDetStat('Please select or add at least one solvent.', 'warning'); return }
+            
+            fullResults = [];
+            let bR = Infinity, bDH = Infinity, bSR = [], bSH = [], bSF1 = null, bSF2 = null, bSF3 = null; 
+            sS.forEach(s => {
+                const R = calcHansenDist(dd, dp, dh, s.dD, s.dP, s.dH);
+                const RED = R / dR;
+                const sH = calcHildebrandDelta(s.dD, s.dP, s.dH);
+                const dH = calcHildebrandDiff(dHl, sH);
+                const pPAS = calcPkaPhSol(dBS, dPka, cP, dMT);
+                const cS = pPAS / (1 + RED);
+                const sWv = cS / 10;
+                fullResults.push({ name: s.name, dD: s.dD, dP: s.dP, dH: s.dH, Ra: R, RED: RED, deltaHildebrand: dH, pkaPhAqueousSolubility: pPAS, combinedSolubility: cS, solubility_wv: sWv });
+                if (RED < bR) { bSF3 = bSF2; bSF2 = bSF1; bR = RED; bSF1 = s; bSR = [s.name]; } 
+                else if (RED === bR) { bSR.push(s.name); if (bSF1 && s.name !== bSF1.name && (!bSF2 || RED < (calcHansenDist(dd, dp, dh, bSF2.dD, bSF2.dP, bSF2.dH) / dR))) bSF2 = s; } 
+                else if (bSF1 && (bSF2 === null || RED < (calcHansenDist(dd, dp, dh, bSF2.dD, bSF2.dP, bSF2.dH) / dR))) { bSF3 = bSF2; bSF2 = s; } 
+                else if (bSF1 && bSF2 && (bSF3 === null || RED < (calcHansenDist(dd, dp, dh, bSF3.dD, bSF3.dP, bSF3.dH) / dR))) bSF3 = s;
+                if (dH < bDH) { bDH = dH; bSH = [s.name] } else if (dH === bDH) bSH.push(s.name)
+            });
+
+            fullResults.sort((a, b) => b.combinedSolubility - a.combinedSolubility);
+            displayResults(fullResults, drugKey);
+            if (bSF1 && bSF2 && bSF1.name !== bSF2.name) suggestBinaryBlend(dd, dp, dh, dR, bSF1, bSF2);
+            else document.getElementById('binaryBlendSuggestion').style.display = 'none';
+            if (sS.length >= 3) {
+                const sortedByRED = [...fullResults].sort((a, b) => a.RED - b.RED);
+                if (sortedByRED.length >= 3) {
+                    const top3SolventKeys = sortedByRED.slice(0, 3).map(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, ''));
+                    const top3Solvents = top3SolventKeys.map(key => Object.values(solvents).find(s => s.name.toLowerCase().replace(/[^a-z0-9]/g, '') === key)).filter(Boolean);
+                    const distinctTop3 = [...new Map(top3Solvents.map(item => [item['name'], item])).values()];
+                    if (distinctTop3.length >= 3) suggestTernaryBlend(dd, dp, dh, dR, distinctTop3[0], distinctTop3[1], distinctTop3[2]);
+                    else document.getElementById('ternaryBlendSuggestion').style.display = 'none';
+                } else document.getElementById('ternaryBlendSuggestion').style.display = 'none';
+            } else document.getElementById('ternaryBlendSuggestion').style.display = 'none';
+            
+            plotResults(fullResults);
+            plotHansenSphere(dd, dp, dh, dR, fullResults);
+            plotHildebrandDelta(dHl, fullResults);
+            calculateDegradation(structuralAnalysisResult);
+
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            const pages = document.querySelectorAll('.page-content');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById('page-output').classList.add('active');
+            sidebarLinks.forEach(link => link.classList.toggle('active', link.dataset.page === 'page-output'));
+            showOutputView(null, 'formattedResultsView');
+        }
+
+        function suggestBinaryBlend(dd, dp, dh, dR, s1, s2) { let bBR1 = 0, mBR = Infinity, bBS = 0; for (let i = 0; i <= 10; i++) { const f1 = i / 10, f2 = 1 - f1; const bD = f1 * s1.dD + f2 * s2.dD, bP = f1 * s1.dP + f2 * s2.dP, bH = f1 * s1.dH + f2 * s2.dH; const RaB = calcHansenDist(dd, dp, dh, bD, bP, bH); const RB = RaB / dR; const dPka = parseFloat(document.getElementById('pka').value), dMT = document.getElementById('molType').value, dBS = parseFloat(document.getElementById('baseSol').value), cP = parseFloat(document.getElementById('phRange').value.split('-').map(Number).reduce((a, b) => a + b) / 2); const pPAS = calcPkaPhSol(dBS, dPka, cP, dMT); const cSB = pPAS / (1 + RB); if (RB < mBR) { mBR = RB; bBR1 = f1; bBS = cSB } } const bR1 = (100 * bBR1).toFixed(0), bR2 = (100 - bR1).toFixed(0); document.getElementById('blendResult').innerHTML = `An optimal blend of <b>${bR1}% ${s1.name}</b> and <b>${bR2}% ${s2.name}</b> yields a predicted RED of <b>${mBR.toFixed(2)}</b> and a combined solubility of <b>${bBS.toFixed(4)} mg/mL</b> (${(bBS/10).toFixed(3)} %w/v).`; document.getElementById('binaryBlendSuggestion').style.display = 'block'; }
+        
+        function suggestTernaryBlend(dd, dp, dh, dR, s1, s2, s3) { let bestBlendRatio1 = 0, bestBlendRatio2 = 0, minBlendRED = Infinity, bestBlendSolubility = 0; const step = 0.1; for (let i = 0; i <= 10; i++) { const f1 = i * step; for (let j = 0; j <= 10; j++) { const f2 = j * step, f3 = 1 - f1 - f2; if (f1 >= -0.001 && f2 >= -0.001 && f3 >= -0.001 && Math.abs(f1 + f2 + f3 - 1) < 0.001) { const blend_dD = f1 * s1.dD + f2 * s2.dD + f3 * s3.dD, blend_dP = f1 * s1.dP + f2 * s2.dP + f3 * s3.dP, blend_dH = f1 * s1.dH + f2 * s2.dH + f3 * s3.dH; const Ra_blend = calcHansenDist(dd, dp, dh, blend_dD, blend_dP, blend_dH); const RED_blend = Ra_blend / dR; const dPka = parseFloat(document.getElementById('pka').value), dMT = document.getElementById('molType').value, dBS = parseFloat(document.getElementById('baseSol').value), cP = parseFloat(document.getElementById('phRange').value.split('-').map(Number).reduce((a, b) => a + b) / 2); const pPAS = calcPkaPhSol(dBS, dPka, cP, dMT); const cSB = pPAS / (1 + RED_blend); if (RED_blend < minBlendRED) { minBlendRED = RED_blend; bestBlendRatio1 = f1; bestBlendRatio2 = f2; bestBlendSolubility = cSB; } } } } const bR1 = (bestBlendRatio1 * 100).toFixed(0), bR2 = (bestBlendRatio2 * 100).toFixed(0), bR3 = (100 - bR1 - bR2); document.getElementById('ternaryBlendSuggestion').innerHTML = `An optimal ternary blend of <b>${bR1}% ${s1.name}</b>, <b>${bR2}% ${s2.name}</b>, and <b>${bR3.toFixed(0)}% ${s3.name}</b> yields a predicted RED of <b>${minBlendRED.toFixed(2)}</b> and a combined solubility of <b>${bestBlendSolubility.toFixed(4)} mg/mL</b> (${(bestBlendSolubility/10).toFixed(3)} %w/v).`; document.getElementById('ternaryBlendSuggestion').style.display = 'block'; }
+        
+        function displayResults(res, drugKey) {
+            const sCD = document.getElementById('solventCards');
+            sCD.innerHTML = '';
+            const productName = document.getElementById('productName').value.trim();
+            
+            // --- New Intelligent Recommendation Logic ---
+            const bSRD = document.getElementById('bestSolventsRecommendation');
+            bSRD.innerHTML = '';
+            let recommendationHTML = '';
+
+            if (res.length > 0) {
+                const bestHansen = res.reduce((prev, curr) => prev.RED < curr.RED ? prev : curr);
+                const bestHildebrand = res.reduce((prev, curr) => prev.deltaHildebrand < curr.deltaHildebrand ? prev : curr);
+                const literatureSolvents = literatureSolventSupport[drugKey] || [];
+
+                // 1. Best by Hansen RED
+                recommendationHTML += `<div class="bg-white p-5 rounded-xl shadow-md border border-slate-200"><div class="flex items-center mb-2"><span class="text-2xl mr-3">🥇</span><div><h4 class="font-bold text-slate-800">Best Match by Hansen RED</h4><p class="text-lg font-semibold text-blue-600">${bestHansen.name} <span class="text-sm font-normal text-slate-500">(RED: ${bestHansen.RED.toFixed(2)})</span></p></div></div></div>`;
+
+                // 2. Best by Hildebrand
+                recommendationHTML += `<div class="bg-white p-5 rounded-xl shadow-md border border-slate-200"><div class="flex items-center mb-2"><span class="text-2xl mr-3">🧠</span><div><h4 class="font-bold text-slate-800">Closest Hildebrand Match</h4><p class="text-lg font-semibold text-emerald-600">${bestHildebrand.name} <span class="text-sm font-normal text-slate-500">(Δδ: ${bestHildebrand.deltaHildebrand.toFixed(2)} MPa¹⁄²)</span></p></div></div></div>`;
+                
+                // 3. Literature Supported
+                if (literatureSolvents.length > 0) {
+                    recommendationHTML += `<div class="bg-white p-5 rounded-xl shadow-md border border-slate-200"><div class="flex items-center mb-2"><span class="text-2xl mr-3">📚</span><div><h4 class="font-bold text-slate-800">Literature-Supported Solvents</h4><p class="text-lg font-semibold text-purple-600">${literatureSolvents.join(', ')}</p></div></div></div>`;
+                } else {
+                     recommendationHTML += `<div class="bg-slate-50 p-5 rounded-xl shadow-inner border border-slate-200 text-center"><p class="text-slate-500">No specific literature-supported solvents found in the local database for this compound.</p></div>`;
+                }
+            }
+            bSRD.innerHTML = recommendationHTML;
+
+            // --- Original Solvent Card Display Logic ---
+            res.forEach((r, index) => {
+                const card = document.createElement('div');
+                card.className = 'solvent-card';
+                card.onclick = () => showDetails(res.findIndex(item => item.name === r.name));
+                const compatibilityScore = Math.max(0, 100 - (r.RED * 50));
+                let gaugeColor = 'bg-green-500';
+                if (compatibilityScore < 75) gaugeColor = 'bg-yellow-500';
+                if (compatibilityScore < 50) gaugeColor = 'bg-red-500';
+                let statusTag = `<span class="font-bold text-green-600">GOOD</span>`;
+                if (r.RED > 1.0) statusTag = `<span class="font-bold text-red-600">POOR</span>`;
+                if (r.RED > 0.75 && r.RED <= 1.0) statusTag = `<span class="font-bold text-yellow-600">MARGINAL</span>`;
+                let cardTitle = r.name;
+                if (productName) cardTitle = `${productName} in ${r.name}`;
+                
+                card.innerHTML = `<div class="flex justify-between items-start mb-3"><h4 class="text-lg font-bold text-slate-800 text-left">${cardTitle}</h4><div class="text-right"><div class="text-xs font-bold text-slate-500">COMPATIBILITY</div><div class="text-lg font-bold ${gaugeColor.replace('bg-', 'text-')}">${compatibilityScore.toFixed(0)}%</div></div></div><div class="w-full" style="background-color: var(--border-light); border-radius: 9999px; overflow: hidden; height: 1.2rem;"><div class="${gaugeColor}" style="height: 100%; border-radius: 9999px; width: ${compatibilityScore}%;"></div></div><div class="text-sm space-y-2 flex-grow mt-4"><div class="flex justify-between"><span>Hansen RED:</span> <span class="font-semibold">${r.RED.toFixed(2)}</span></div><div class="flex justify-between"><span>Hildebrand Δδ:</span> <span class="font-semibold">${r.deltaHildebrand.toFixed(2)} MPa¹/²</span></div><div class="flex justify-between"><span>Pred. Solubility:</span> <span class="font-semibold">${r.combinedSolubility.toFixed(4)} mg/mL</span></div></div><div class="mt-4 pt-3 border-t border-slate-200 text-center text-sm font-semibold">Hansen Match: ${statusTag}</div>`;
+                sCD.appendChild(card);
+            });
+        }
+        
+        function showDetails(index) { const result = fullResults[index]; const drugD = parseFloat(document.getElementById('deltaD').value); const drugP = parseFloat(document.getElementById('deltaP').value); const drugH = parseFloat(document.getElementById('deltaH').value); const drugR0 = parseFloat(document.getElementById('ra').value); let summary; if (result.RED < 0.75) { summary = `<p class="text-green-700 bg-green-100 p-3 rounded-lg"><b>Assessment: Good Match.</b> Strong thermodynamic compatibility and high likelihood of good solubility.</p>`; } else if (result.RED <= 1.0) { summary = `<p class="text-yellow-700 bg-yellow-100 p-3 rounded-lg"><b>Assessment: Marginal Match.</b> May work as a co-solvent but might not be an ideal primary solvent.</p>`; } else { summary = `<p class="text-red-700 bg-red-100 p-3 rounded-lg"><b>Assessment: Poor Match.</b> Unlikely to be effective for solubilizing the drug.</p>`; } const content = `<h3 class="text-xl font-bold text-slate-800 text-left mb-4">Justification for ${result.name}</h3><h4 class="font-semibold mt-4 mb-2 text-left">1. Hansen Parameter Match (MPa¹/²)</h4><div class="grid grid-cols-3 gap-4 text-center text-sm"><div><span class="font-bold">δD</span><br>${result.dD.toFixed(1)} vs ${drugD.toFixed(1)}</div><div><span class="font-bold">δP</span><br>${result.dP.toFixed(1)} vs ${drugP.toFixed(1)}</div><div><span class="font-bold">δH</span><br>${result.dH.toFixed(1)} vs ${drugH.toFixed(1)}</div></div><h4 class="font-semibold mt-6 mb-2 text-left">2. RED Value Calculation</h4><p class="text-sm">RED < 1.0 suggests high compatibility.</p><div style="background-color: #e2e8f0; padding: 15px; border-radius: 10px; text-align: center; margin: 15px 0;">RED = Ra / R₀ = ${result.Ra.toFixed(2)} / ${drugR0.toFixed(1)} = ${result.RED.toFixed(2)}</div><h4 class="font-semibold mt-6 mb-2 text-left">3. Solubility Prediction</h4><p class="text-sm">Final solubility is estimated by adjusting pH-dependent aqueous solubility (S_pH) by the RED value.</p><div style="background-color: #e2e8f0; padding: 15px; border-radius: 10px; text-align: center; margin: 15px 0;">S = S_pH / (1 + RED) = ${result.pkaPhAqueousSolubility.toFixed(4)} / (1 + ${result.RED.toFixed(2)}) = ${result.combinedSolubility.toFixed(4)} mg/mL</div><h4 class="font-semibold mt-6 mb-2 text-left">4. Overall Assessment</h4>${summary}`; document.getElementById('modalContent').innerHTML = content; document.getElementById('detailsModal').classList.add('visible'); }
+        
+        function hideDetails() { document.getElementById('detailsModal').classList.remove('visible'); }
+        
+        function plotResults(res) { const sN = res.map(r => r.name); const rV = res.map(r => r.RED); const cSV = res.map(r => Math.max(r.combinedSolubility, 1e-6)); const sWv = res.map(r => Math.max(r.solubility_wv, 1e-7)); const traceRED = { x: sN, y: rV, name: 'RED (Hansen)', type: 'bar', marker: { color: '#2563eb' }, yaxis: 'y1' }; const traceSolubilityMgMl = { x: sN, y: cSV, name: 'Solubility (mg/mL)', type: 'bar', marker: { color: '#3b82f6' }, yaxis: 'y2', opacity: 0.7 }; const traceSolubilityWV = { x: sN, y: sWv, name: 'Solubility (%w/v)', type: 'bar', marker: { color: '#60a5fa' }, yaxis: 'y2', opacity: 0.7 }; const layout = { title: 'Solubility Performance: RED vs. Predicted Solubility', xaxis: { title: 'Solvent' }, yaxis: { title: 'RED (Ra/R₀)', side: 'left', automargin: true }, yaxis2: { title: 'Predicted Solubility (Log Scale)', overlaying: 'y', side: 'right', type: 'log', autorange: true, automargin: true }, barmode: 'group', height: 450, margin: { t: 50, b: 50, l: 60, r: 60 }, paper_bgcolor: '#ffffff', plot_bgcolor: '#f8fafc', font: { family: 'Inter, sans-serif', color: '#1e293b' }, responsive: true }; Plotly.newPlot('chart', [traceRED, traceSolubilityMgMl, traceSolubilityWV], layout); }
+        
+        function plotHansenSphere(drugD, drugP, drugH, drugR0, solventResults) { const successColor = getCssVariable('--success-color'), warningColor = getCssVariable('--warning-color'), errorColor = getCssVariable('--error-color'); const solventTraces = solventResults.map(s => ({ x: [s.dP], y: [s.dH], mode: 'markers', type: 'scatter', name: s.name, text: `δD: ${s.dD.toFixed(1)}, δP: ${s.dP.toFixed(1)}, δH: ${s.dH.toFixed(1)}<br>RED: ${s.RED.toFixed(2)}`, hoverinfo: 'text+name', marker: { size: 12, color: s.RED < 1.0 ? successColor : (s.RED < 1.5 ? warningColor : errorColor), line: { width: 1, color: '#ffffff' } } })); const drugTrace = { x: [drugP], y: [drugH], mode: 'markers', type: 'scatter', name: 'Drug (Target)', text: `Drug δD: ${drugD.toFixed(1)}, δP: ${drugP.toFixed(1)}, δH: ${drugH.toFixed(1)}`, hoverinfo: 'text+name', marker: { size: 18, color: '#2563eb', symbol: 'star', line: { width: 2, color: '#ffffff' } } }; const angle = Array.from({ length: 100 }, (_, i) => (2 * Math.PI * i) / 99); const sphereX = angle.map(a => drugP + drugR0 * Math.cos(a)); const sphereY = angle.map(a => drugH + drugR0 * Math.sin(a)); const sphereTrace = { x: sphereX, y: sphereY, mode: 'lines', type: 'scatter', name: `Solubility Sphere (R₀=${drugR0.toFixed(1)})`, line: { color: '#1d4ed8', width: 2, dash: 'dot' }, hoverinfo: 'name' }; const layout = { title: 'Hansen Solubility Parameters (δP vs δH)', xaxis: { title: 'Polar Component (δP)', range: [Math.min(drugP, ...solventResults.map(s => s.dP)) - 5, Math.max(drugP, ...solventResults.map(s => s.dP)) + 5] }, yaxis: { title: 'Hydrogen Bonding Component (δH)', range: [Math.min(drugH, ...solventResults.map(s => s.dH)) - 5, Math.max(drugH, ...solventResults.map(s => s.dH)) + 5] }, annotations: [{ x: drugP, y: drugH, xref: 'x', yref: 'y', text: 'Drug', showarrow: true, arrowhead: 0, ax: 0, ay: -40, font: { color: '#1e293b', size: 14, weight: 'bold' } }], hovermode: 'closest', paper_bgcolor: '#ffffff', plot_bgcolor: '#f8fafc', font: { family: 'Inter, sans-serif', color: '#1e293b' }, responsive: true }; Plotly.newPlot('hansenPlot', [drugTrace, sphereTrace, ...solventTraces], layout); }
+        
+        function plotHildebrandDelta(drugTotalDelta, solventResults) { const solventNames = solventResults.map(s => s.name); const solventHildebrandDeltas = solventResults.map(s => calcHildebrandDelta(s.dD, s.dP, s.dH)); const diffs = solventResults.map(s => s.deltaHildebrand); const traceSolvents = { x: solventNames, y: solventHildebrandDeltas, name: 'Solvent Hildebrand δ', type: 'bar', marker: { color: '#3b82f6' }, text: diffs.map(d => `Δδ: ${d.toFixed(2)}`), hoverinfo: 'x+y+text' }; const traceDrug = { x: solventNames, y: Array(solventNames.length).fill(drugTotalDelta), mode: 'lines', name: 'Drug Hildebrand δ (Target)', line: { color: '#ef4444', dash: 'dash', width: 3 }, hoverinfo: 'name+y' }; const layout = { title: 'Hildebrand Solubility Parameters: Solvents vs. Drug Target', xaxis: { title: 'Solvent' }, yaxis: { title: 'Hildebrand δ (MPa¹/²)' }, hovermode: 'closest', paper_bgcolor: '#ffffff', plot_bgcolor: '#f8fafc', font: { family: 'Inter, sans-serif', color: '#1e293b' }, responsive: true }; Plotly.newPlot('hildebrandPlot', [traceSolvents, traceDrug], layout); }
+        
+        function runFormulationAnalysis() { const logP = parseFloat(document.getElementById('logP').value), pka = parseFloat(document.getElementById('pka').value), baseSol = parseFloat(document.getElementById('baseSol').value), molarMass = parseFloat(document.getElementById('molarMass').value), highestDose = parseFloat(document.getElementById('highestDose').value); if (isNaN(logP) || isNaN(pka) || isNaN(baseSol) || isNaN(molarMass) || isNaN(highestDose)) { showDetStat('Please ensure Drug Parameters and Highest Dose are filled out.', 'error'); return; } if (!structuralAnalysisResult || Object.keys(structuralAnalysisResult).length === 0) { showDetStat('Please run Pre-formulation Analysis first.', 'warning'); return; } document.getElementById('formulation-results').style.display = 'block'; const bcsClass = predictBCSAndBioavailability(); predictDosageForm(bcsClass); recommendSolidState(bcsClass); checkExcipientCompatibility(); assessProcessAndRegulatory(); }
+        
+        function predictBCSAndBioavailability() { const highestDose = parseFloat(document.getElementById('highestDose').value), baseSol = parseFloat(document.getElementById('baseSol').value), logP = parseFloat(document.getElementById('logP').value), molarMass = parseFloat(document.getElementById('molarMass').value); const recDiv = document.getElementById('bcsPrediction'); const doseNumber = highestDose / (baseSol * 250); const isSoluble = doseNumber <= 1; const solClass = isSoluble ? "High Solubility" : "Low Solubility"; const isPermeable = logP < 5 && molarMass < 500; const permClass = isPermeable ? "High Permeability" : "Low Permeability"; let bcsClass = '', bioavailability = '', absorptionLimiations = ''; if (isSoluble && isPermeable) { bcsClass = 'I'; bioavailability = '> 90%'; absorptionLimiations = 'None (Formulation-independent).'; } else if (!isSoluble && isPermeable) { bcsClass = 'II'; bioavailability = 'Variable (30-80%)'; absorptionLimiations = 'Dissolution-rate limited.'; } else if (isSoluble && !isPermeable) { bcsClass = 'III'; bioavailability = '< 50%'; absorptionLimiations = 'Permeability-rate limited.'; } else { bcsClass = 'IV'; bioavailability = '< 30%'; absorptionLimiations = 'Both dissolution and permeability limited.'; } recDiv.innerHTML = `<h4>BCS Classification: <span class="text-blue-600 font-bold">Class ${bcsClass}</span></h4><ul><li><b>Solubility:</b> ${solClass} (Dose Number: ${doseNumber.toFixed(2)})</li><li><b>Permeability:</b> ${permClass} (Based on LogP & MW)</li></ul><h4 class="mt-4">In-Silico Oral Bioavailability</h4><ul><li><b>Predicted Absorption:</b> <span class="risk-medium">${bioavailability}</span></li><li><b>Primary Limitation:</b> ${absorptionLimiations}</li></ul>`; return bcsClass; }
+        
+        function showAndAnalyzeInjectableModule() { document.getElementById('injectable-specific-module').style.display = 'block'; predictPrecipitationRisk(); }
+        
+        function predictDosageForm(bcsClass) { const recDiv = document.getElementById('dosageFormRec'); const { hasHydrolyticGroup, hasOxidativeGroup } = structuralAnalysisResult; let html = `<h4>Suggested Dosage Forms</h4><ul>`; let suggestions = new Set(); if (bcsClass === 'I' || bcsClass === 'III') suggestions.add('<li><span class="risk-low">Immediate-Release Tablet/Capsule:</span> High feasibility due to good aqueous solubility.</li>'); if (bcsClass === 'II') suggestions.add('<li><span class="risk-medium">Tablet/Capsule with Enabling Technology:</span> Required to overcome poor solubility.</li>'); if (bcsClass === 'I' || bcsClass === 'III') suggestions.add('<li><span class="risk-low">Oral Solution/Suspension:</span> Good option for pediatric or geriatric populations.</li>'); suggestions.add(`<li><span class="risk-low">Injectable (IV/IM/SC):</span> Viable path, especially if oral bioavailability is low. <button id="showInjectableBtn" class="btn-small">Show Injectable Module</button></li>`); if (bcsClass === 'II' || bcsClass === 'IV') suggestions.add('<li><span class="risk-medium">Lipid-Based Formulation (e.g., SEDDS/SMEDDS):</span> Excellent for highly lipophilic drugs (LogP > 3).</li>'); if (hasHydrolyticGroup || hasOxidativeGroup) suggestions.add('<li><span class="risk-medium">Lyophilized Powder for Reconstitution:</span> Strongly consider if drug is unstable in aqueous solution.</li>'); if (suggestions.size === 0) { html += `<li>No standard dosage form is immediately obvious. Typical for <span class="risk-high">BCS Class IV</span> drugs.</li>`; } else { suggestions.forEach(s => html += s); } html += `</ul>`; recDiv.innerHTML = html; const btn = document.getElementById('showInjectableBtn'); if(btn) btn.addEventListener('click', showAndAnalyzeInjectableModule); }
+        
+        function recommendSolidState(bcsClass) { const recDiv = document.getElementById('solidStateRec'); let html = `<h4>Solid-State & Particle Engineering</h4><ul>`; if (bcsClass === 'II' || bcsClass === 'IV') { html += `<li><span class="risk-medium">Particle Size Reduction (Micronization/Nanomilling):</span> Highly recommended to increase surface area and improve dissolution rate.</li>`; html += `<li><span class="risk-high">Amorphous Solid Dispersion (ASD):</span> A key strategy. Consider polymers like <b>PVP, HPMC-AS, or Soluplus®</b>.</li>`; html += `<li><span class="risk-medium">Co-amorphous or Co-crystal Formation:</span> An alternative to ASDs.</li>`; } else { html += `<li><span class="risk-low">Crystalline Form:</span> Standard crystalline form is preferred for stability.</li>`; } html += `<li><b>Polymorph Screening:</b> Always recommended to identify the most stable crystalline form.</li>`; html += `</ul>`; recDiv.innerHTML = html; }
+        
+        function checkExcipientCompatibility() { const recDiv = document.getElementById('excipientRec'); const { functionalGroups } = structuralAnalysisResult; let html = `<h4>Excipient Interaction Risks</h4><ul>`; let risksFound = false; if (functionalGroups.hasPrimaryAmine || functionalGroups.hasSecondaryAmine) { html += `<li><span class="risk-high">Maillard Reaction Risk:</span> Drug contains an amine. <b>Avoid reducing sugars</b> like Lactose. Prefer <b>MCC, Dibasic Calcium Phosphate, or Mannitol</b>.</li>`; risksFound = true; } if (structuralAnalysisResult.hasOxidativeGroup) { html += `<li><span class="risk-medium">Oxidative Degradation Risk:</span> Be cautious with excipients containing residual peroxides (e.g., <b>PVP, Polysorbates</b>).</li>`; risksFound = true; } if (functionalGroups.hasEster) { html += `<li><span class="risk-medium">Transesterification/Hydrolysis Risk:</span> Avoid strongly acidic or basic excipients.</li>`; risksFound = true; } if (!risksFound) { html += `<li><span class="risk-low">No major chemical incompatibility risks detected.</span> Standard screening is still necessary.</li>`; } html += `</ul>`; recDiv.innerHTML = html; }
+        
+        function assessProcessAndRegulatory() { const processRecDiv = document.getElementById('processRec'); const regulatoryRecDiv = document.getElementById('regulatoryRec'); const { hasHydrolyticGroup, isPhotolabile, functionalGroups } = structuralAnalysisResult; const tempRange = document.getElementById('tempRange').value; let heatSensitive = tempRange.includes('80'); let processHtml = `<h4>Processing Considerations</h4><ul>`; if (heatSensitive) processHtml += `<li><span class="risk-medium">Heat Sensitivity:</span> Avoid high temperatures during processing. Target <b>below 40-50°C</b>.</li>`; if (hasHydrolyticGroup) processHtml += `<li><span class="risk-medium">Moisture Sensitivity:</span> Use controlled humidity environments.</li>`; if (structuralAnalysisResult.hasOxidativeGroup) processHtml += `<li><span class="risk-medium">Oxygen Sensitivity:</span> Consider processing under a <b>nitrogen blanket</b>.</li>`; processHtml += `<li><b>Sterilization (Parenterals):</b> ${heatSensitive ? '<span class="risk-high">Sterile Filtration</span> is likely required' : '<span class="risk-low">Terminal Sterilization</span> may be feasible'}.</li>`; processHtml += `</ul>`; processRecDiv.innerHTML = processHtml; let regulatoryHtml = `<h4>Regulatory Risk Flags</h4><ul>`; if (isPhotolabile) regulatoryHtml += `<li><span class="risk-high">Photostability Risk:</span> ICH Q1B studies are mandatory. Requires light-protective packaging.</li>`; regulatoryHtml += `<li><span class="risk-medium">Polymorphism Risk:</span> Extensive polymorph screening and control are critical.</li>`; if (functionalGroups.isGenotoxicRisk) regulatoryHtml += `<li><span class="risk-high">Potential Genotoxic Impurities:</span> Thorough impurity qualification (ICH M7) is essential.</li>`; else regulatoryHtml += `<li><span class="risk-low">Genotoxic Impurities:</span> No obvious structural alerts detected.</li>`; regulatoryHtml += `<li><b>Residual Solvents:</b> Must comply with ICH Q3C guidelines.</li>`; regulatoryHtml += `</ul>`; regulatoryRecDiv.innerHTML = regulatoryHtml; }
+        
+        function predictPrecipitationRisk() { const baseSol = parseFloat(document.getElementById('baseSol').value), pka = parseFloat(document.getElementById('pka').value), molType = document.getElementById('molType').value, drugConc = parseFloat(document.getElementById('drugConcentration').value), drugVolume = parseFloat(document.getElementById('drugVolume').value), ivBagVolume = parseFloat(document.getElementById('ivBagVolume').value), cosolventKey = document.getElementById('formulationCosolvent').value, cosolventPercent = parseFloat(document.getElementById('cosolventPercent').value) / 100; if (isNaN(baseSol) || isNaN(pka) || isNaN(drugConc) || isNaN(drugVolume) || isNaN(ivBagVolume) || isNaN(cosolventPercent)) { document.getElementById('precipitationRiskRec').innerHTML = `<p class="risk-medium">Please ensure all drug and formulation parameters are entered.</p>`; return; } const ivFluidSelect = document.getElementById('ivFluid'); let ivFluidPh; if (ivFluidSelect.value === 'custom') { ivFluidPh = parseFloat(document.getElementById('customIvPh').value); } else { const selectedOptionText = ivFluidSelect.options[ivFluidSelect.selectedIndex].text; ivFluidPh = parseFloat(selectedOptionText.split('pH ~')[1].replace(')', '')); } if (isNaN(ivFluidPh)) { document.getElementById('precipitationRiskRec').innerHTML = `<p class="risk-medium">Invalid custom pH value.</p>`; return; } const recDiv = document.getElementById('precipitationRiskRec'); const totalVolume = drugVolume + ivBagVolume; const finalDrugConc = (drugConc * drugVolume) / totalVolume; const finalCosolventPercent = (cosolventPercent * drugVolume) / totalVolume; const logSw = Math.log10(calcPkaPhSol(baseSol, pka, ivFluidPh, molType)); let sigma = 0; if (cosolventKey !== 'none') { if (cosolventKey === 'custom') { sigma = parseFloat(document.getElementById('customCosolventSigma').value) || 0; } else { sigma = cosolventData[cosolventKey]?.sigma || 0; } } const logSmix = logSw + (sigma * finalCosolventPercent); const solInDilutedVehicle = Math.pow(10, logSmix); const SI = finalDrugConc / solInDilutedVehicle; let risk = 'LOW', riskClass = 'risk-low', kineticRisk = 'Precipitation is not expected.'; if (SI > 1) { if (SI > 5) { risk = 'HIGH'; riskClass = 'risk-high'; kineticRisk = '<b>High supersaturation (SI > 5):</b> Rapid, uncontrolled precipitation is highly likely.'; } else { risk = 'MEDIUM'; riskClass = 'risk-medium'; kineticRisk = '<b>Moderate supersaturation (1 < SI ≤ 5):</b> Risk of precipitation exists, potentially delayed.'; } } let message = `<h4>Precipitation Risk Analysis: <span class="${riskClass}">${risk}</span></h4><ul><li>Final Drug Conc. in IV Bag: <b>${finalDrugConc.toFixed(3)} mg/mL</b></li><li>Final Co-solvent Conc.: <b>${(finalCosolventPercent * 100).toFixed(2)}%</b></li><li>Predicted Solubility in Diluted Vehicle (pH ${ivFluidPh}): <b class="${riskClass}">${solInDilutedVehicle.toFixed(3)} mg/mL</b></li><li class="mt-2"><b>Supersaturation Index (SI): <span class="text-2xl font-bold ${riskClass}">${SI.toFixed(2)}</span></b></li></ul><h4 class="mt-4">Kinetic Risk Assessment</h4><p class="text-sm">${kineticRisk}</p><p class="text-xs text-slate-500 mt-2">Note: Solubility is an estimate. Experimental verification is essential.</p>`; recDiv.innerHTML = message; }
+        
+        function exportToExcel() { const wb = XLSX.utils.book_new(); const data = []; data.push(["Parameter", "Value", "Comments"]); data.push(["Product Name", document.getElementById('productName').value]); data.push(["SMILES", document.getElementById('smiles').value]); data.push(["Molar Mass (g/mol)", document.getElementById('molarMass').value]); data.push(["pKa", document.getElementById('pka').value]); data.push(["Molecule Type", document.getElementById('molType').value]); data.push(["Log P", document.getElementById('logP').value]); data.push(["Base Solubility S₀ (mg/mL)", document.getElementById('baseSol').value]); data.push([]); data.push(["Formulation Strategy Summary"]); const bcsText = document.getElementById('bcsPrediction').innerText.replace(/\n\n/g, '\n').split('\n'); bcsText.forEach(line => data.push([line.split(':')[0], line.split(':')[1]])); data.push([]); data.push(["Dosage Form Feasibility"]); const dosageText = document.getElementById('dosageFormRec').innerText.split('\n'); dosageText.forEach(line => data.push([line])); data.push([]); data.push(["Solid-State & Particle Engineering"]); const solidStateText = document.getElementById('solidStateRec').innerText.split('\n'); solidStateText.forEach(line => data.push([line])); const ws = XLSX.utils.aoa_to_sheet(data); XLSX.utils.book_append_sheet(wb, ws, "Formulation Summary"); const stabilityData = []; stabilityData.push(["Degradation Pathway Analysis"]); const pathwayText = document.getElementById('pathwayInfo').innerText.split('\n'); pathwayText.forEach(line => stabilityData.push([line])); stabilityData.push([]); stabilityData.push(["Quantitative Degradation Estimate"]); const degradationText = document.getElementById('degradationInfo').innerText.replace(/<br>/g, '\n').split('\n'); degradationText.forEach(line => stabilityData.push([line])); const ws2 = XLSX.utils.aoa_to_sheet(stabilityData); XLSX.utils.book_append_sheet(wb, ws2, "Stability Assessment"); const riskData = []; riskData.push(["Excipient Compatibility Risks"]); const excipientText = document.getElementById('excipientRec').innerText.split('\n'); excipientText.forEach(line => riskData.push([line])); riskData.push([]); riskData.push(["Process & Regulatory Risks"]); const processText = document.getElementById('processRec').innerText.split('\n'); const regulatoryText = document.getElementById('regulatoryRec').innerText.split('\n'); processText.forEach(line => riskData.push([line])); riskData.push([]); regulatoryText.forEach(line => riskData.push([line])); const ws3 = XLSX.utils.aoa_to_sheet(riskData); XLSX.utils.book_append_sheet(wb, ws3, "Risk Assessment"); XLSX.writeFile(wb, `${document.getElementById('productName').value || 'InjexSMART_Report'}.xlsx`); }
+        
+        function toggleChat() { document.getElementById('chatModal').classList.toggle('visible'); if(document.getElementById('chatModal').classList.contains('visible')) { const c = document.getElementById('chatMessages'); c.scrollTop = c.scrollHeight; } }
+        
+        function displayMessage(message, sender) { const c = document.getElementById('chatMessages'); const b = document.createElement('div'); b.className = `message-bubble ${sender}-message`; b.textContent = message.replace(/\*\*|\*|```|`|#+\s|^-+\s/g, ''); c.appendChild(b); c.scrollTop = c.scrollHeight; }
+        
+        async function sendMessage() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                displayMessage("I can't respond. The API key is missing.", 'assistant');
+                return;
+            }
+
+            const chatInput = document.getElementById('chatInput');
+            const userMessage = chatInput.value.trim();
+            if (userMessage === '') return;
+            displayMessage(userMessage, 'user');
+
+            // --- Context-Aware Enhancement ---
+            const productName = document.getElementById('productName').value || 'the current drug';
+            const logP = document.getElementById('logP').value;
+            const contextText = `System Context: The user is analyzing ${productName}. Key parameters are LogP: ${logP}.`;
+            const contextMessage = { role: "user", parts: [{ text: contextText }] };
+            const fullChatHistory = [...chatHistory, contextMessage, { role: "user", parts: [{ text: userMessage }] }];
+            
+            chatHistory.push({ role: "user", parts: [{ text: userMessage }] });
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+            
+            const chatMessages = document.getElementById('chatMessages');
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'loading-indicator';
+            loadingIndicator.textContent = 'Assistant is typing...';
+            chatMessages.appendChild(loadingIndicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const payload = { contents: fullChatHistory };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0]) {
+                    const assistantResponse = result.candidates[0].content.parts[0].text;
+                    displayMessage(assistantResponse, 'assistant');
+                    chatHistory.push({ role: "model", parts: [{ text: assistantResponse }] });
+                } else {
+                    console.error("API response error:", result);
+                    displayMessage("Sorry, I couldn't get a response. The API may have returned an error. Please check the console for details.", 'assistant');
+                }
+            } catch (error) {
+                console.error("API call error:", error);
+                displayMessage("An error occurred. Please check your network connection and API key.", 'assistant');
+            } finally {
+                if (chatMessages.contains(loadingIndicator)) {
+                    chatMessages.removeChild(loadingIndicator);
+                }
+            }
+        }
+        
+        async function runAiAnalysis(prompt, interpretationDivId, suggestionsDivId = null) {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                document.getElementById(interpretationDivId).innerHTML = `<p class="status-error">AI features are disabled. The API key is missing.</p>`;
+                if (suggestionsDivId) document.getElementById(suggestionsDivId).innerHTML = '';
+                return;
+            }
+
+            const interpretationDiv = document.getElementById(interpretationDivId);
+            const suggestionsDiv = suggestionsDivId ? document.getElementById(suggestionsDivId) : null;
+
+            interpretationDiv.innerHTML = `<div class="loading-indicator">AI Assistant is processing...</div>`;
+            if (suggestionsDiv) suggestionsDiv.innerHTML = `<div class="loading-indicator">AI Assistant is generating suggestions...</div>`;
+
+            try {
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+
+                let interpretedText = '';
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0]) {
+                    interpretedText = result.candidates[0].content.parts[0].text;
+                    interpretationDiv.innerHTML = `<pre class="bg-blue-50 p-4 rounded-lg text-sm whitespace-pre-wrap word-break-word">${interpretedText}</pre>`;
+                } else {
+                    console.error("API response error:", result);
+                    interpretationDiv.innerHTML = `<p class="status-error">Sorry, the AI couldn't provide an interpretation.</p>`;
+                    if (suggestionsDiv) suggestionsDiv.innerHTML = '';
+                    return;
+                }
+
+                if (suggestionsDivId && interpretedText) {
+                    const suggestionPrompt = `Based on the following interpreted scientific text, suggest 3-5 key topics or research questions for further literature review. Provide these as a concise list. Interpreted Summary: ${interpretedText}`;
+                    let suggestionChatHistory = [{ role: "user", parts: [{ text: suggestionPrompt }] }];
+                    const suggestionPayload = { contents: suggestionChatHistory };
+                    const suggestionResponse = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(suggestionPayload) });
+                    const suggestionResult = await suggestionResponse.json();
+                    
+                    if (suggestionResult.candidates && suggestionResult.candidates[0].content && suggestionResult.candidates[0].content.parts[0]) {
+                        const aiSuggestions = suggestionResult.candidates[0].content.parts[0].text;
+                        suggestionsDiv.innerHTML = `<pre class="bg-blue-50 p-4 rounded-lg text-sm whitespace-pre-wrap word-break-word">${aiSuggestions}</pre><p class="text-xs text-slate-500 mt-2">Note: These suggestions are AI-generated and not from a live database search.</p>`;
+                    } else {
+                        console.error("API response error for suggestions:", suggestionResult);
+                        suggestionsDiv.innerHTML = `<p class="status-error">Sorry, the AI couldn't generate suggestions.</p>`;
+                    }
+                }
+            } catch (error) {
+                console.error("API call error:", error);
+                interpretationDiv.innerHTML = `<p class="status-error">An error occurred during AI interpretation.</p>`;
+                if (suggestionsDiv) suggestionsDiv.innerHTML = '';
+            }
+        }
+
+        async function runLiteratureAnalysis() {
+            const fileInput = document.getElementById('literatureUpload');
+            const pasteData = document.getElementById('literaturePaste').value.trim();
+            const literatureAnalysisResultsDiv = document.getElementById('literatureAnalysisResults');
+            literatureAnalysisResultsDiv.style.display = 'block';
+
+            let dataToAnalyze = '';
+            let fileType = '';
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    dataToAnalyze = e.target.result;
+                    fileType = file.name.split('.').pop().toLowerCase();
+                    const prompt = `As a senior pharmaceutical formulation scientist, analyze the following scientific literature text. Provide a structured, professional interpretation focusing on: 1. **Objective(s)**, 2. **Data**, 3. **Methodologies**, 4. **Results**, 5. **Benefits**, 6. **Limitations**, 7. **Critical Parameters**. Literature Text (${fileType.toUpperCase()}): ${dataToAnalyze}`;
+                    runAiAnalysis(prompt, 'literatureInterpretation', 'literatureSuggestions');
+                };
+                reader.onerror = () => {
+                    document.getElementById('literatureInterpretation').innerHTML = `<p class="status-error">Error reading file: ${reader.error}</p>`;
+                };
+                reader.readAsText(file);
+            } else if (pasteData) {
+                dataToAnalyze = pasteData;
+                fileType = 'text';
+                const prompt = `As a senior pharmaceutical formulation scientist, analyze the following scientific literature text. Provide a structured, professional interpretation focusing on: 1. **Objective(s)**, 2. **Data**, 3. **Methodologies**, 4. **Results**, 5. **Benefits**, 6. **Limitations**, 7. **Critical Parameters**. Literature Text (Pasted Text): ${dataToAnalyze}`;
+                runAiAnalysis(prompt, 'literatureInterpretation', 'literatureSuggestions');
+            } else {
+                document.getElementById('literatureInterpretation').innerHTML = `<p class="status-warning">Please upload a file or paste text to analyze.</p>`;
+            }
+        }
+        
+        async function runAnalyticalDataAnalysis() {
+            const fileInput = document.getElementById('analyticalDataUpload');
+            const pasteData = document.getElementById('analyticalDataPaste').value.trim();
+            const analyticalRawDataPreview = document.getElementById('analyticalRawDataPreview');
+            const analyticalInterpretationDiv = document.getElementById('analyticalInterpretation');
+            const analyticalDataResultsDiv = document.getElementById('analyticalDataResults');
+            const analyticalDataPlotsDiv = document.getElementById('analyticalDataPlots');
+            
+            analyticalRawDataPreview.innerHTML = 'No data loaded.';
+            analyticalInterpretationDiv.innerHTML = '<p class="text-slate-600">AI interpretation will appear here.</p>';
+            analyticalDataPlotsDiv.innerHTML = '<p class="text-slate-600">Plots will appear here if applicable.</p>';
+            analyticalDataResultsDiv.style.display = 'block';
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+
+                if (file.type.startsWith('image/')) {
+                    reader.onload = (e) => {
+                        const base64Data = e.target.result;
+                        analyticalRawDataPreview.innerHTML = `<img src="${base64Data}" class="max-w-full h-auto rounded-lg shadow-md mx-auto">`;
+                        const prompt = "As a senior pharmaceutical formulation scientist, analyze the following analytical data from the image. Interpret key findings, quantitative insights, and formulation implications. What are your recommendations?";
+                        processAndInterpretAnalyticalDataAI(prompt, base64Data.split(',')[1], 'image');
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    reader.onload = (e) => {
+                        const textData = e.target.result;
+                        analyticalRawDataPreview.innerHTML = `<pre class="bg-gray-50 p-4 rounded-lg text-sm overflow-auto max-h-60">${textData}</pre>`;
+                        const plotData = parseTwoColumnData(textData);
+                        const prompt = `As a senior pharmaceutical formulation scientist, analyze the following analytical data. Provide a detailed, scientific interpretation in Markdown. At the very end of your response, provide a JSON object with plot details using the exact format: {"plot_type": "line", "x_axis_title": "X-Axis Label", "y_axis_title": "Y-Axis Label"}. Analysis Task: - **Key Findings:** Summarize main points. - **Quantitative Insights:** Perform relevant calculations. - **Formulation Implications:** Explain what this data means. - **Recommendations:** Suggest next steps. Data: ${textData}`;
+                        processAndInterpretAnalyticalDataAI(prompt, plotData, 'text');
+                    };
+                    reader.readAsText(file);
+                }
+            } else if (pasteData) {
+                analyticalRawDataPreview.innerHTML = `<pre class="bg-gray-50 p-4 rounded-lg text-sm overflow-auto max-h-60">${pasteData}</pre>`;
+                const plotData = parseTwoColumnData(pasteData);
+                const prompt = `As a senior pharmaceutical formulation scientist, analyze the following analytical data. Provide a detailed, scientific interpretation in Markdown. At the very end of your response, provide a JSON object with plot details using the exact format: {"plot_type": "line", "x_axis_title": "X-Axis Label", "y_axis_title": "Y-Axis Label"}. Analysis Task: - **Key Findings:** Summarize main points. - **Quantitative Insights:** Perform relevant calculations. - **Formulation Implications:** Explain what this data means. - **Recommendations:** Suggest next steps. Data: ${pasteData}`;
+                processAndInterpretAnalyticalDataAI(prompt, plotData, 'text');
+            } else {
+                analyticalInterpretationDiv.innerHTML = `<p class="status-warning">Please upload a file or paste text to analyze.</p>`;
+            }
+        }
+
+
+        async function processAndInterpretAnalyticalDataAI(prompt, data, dataType = 'text') {
+            const analyticalInterpretationDiv = document.getElementById('analyticalInterpretation');
+            const analyticalDataPlotsDiv = document.getElementById('analyticalDataPlots');
+            
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                analyticalInterpretationDiv.innerHTML = `<p class="status-error">AI features are disabled. The API key is missing.</p>`;
+                return;
+            }
+
+            analyticalInterpretationDiv.innerHTML = `<div class="loading-indicator">AI Assistant is interpreting data...</div>`;
+            analyticalDataPlotsDiv.innerHTML = `<div class="loading-indicator">AI Assistant is preparing plots...</div>`;
+
+            try {
+                let parts = [{ text: prompt }];
+                if (dataType === 'image') {
+                    parts.push({ inlineData: { mimeType: 'image/jpeg', data: data } });
+                }
+
+                const payload = { contents: [{ parts: parts }] };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0]) {
+                    const aiResponse = result.candidates[0].content.parts[0].text;
+                    let interpretationText = aiResponse;
+                    let plotConfig = { x_axis_title: 'X-Axis', y_axis_title: 'Y-Axis' };
+                    try {
+                        const jsonMatch = aiResponse.match(/\{"plot_type":[\s\S]*\}/);
+                        if (jsonMatch) {
+                            plotConfig = JSON.parse(jsonMatch[0]);
+                            interpretationText = aiResponse.replace(jsonMatch[0], '').trim();
+                        }
+                    } catch (e) {
+                        console.error("Could not parse plot config from AI response", e);
+                    }
+                    analyticalInterpretationDiv.innerHTML = `<pre class="bg-blue-50 p-4 rounded-lg text-sm whitespace-pre-wrap word-break-word">${interpretationText}</pre>`;
+                    
+                    if (dataType === 'text' && data.x && data.x.length > 0) {
+                        plotXRDData([data], plotConfig);
+                    } else {
+                        analyticalDataPlotsDiv.innerHTML = '<p class="text-slate-600">No plottable data found or generated for this input type.</p>';
+                    }
+                } else {
+                    console.error("API response error:", result);
+                    analyticalInterpretationDiv.innerHTML = `<p class="status-error">Sorry, the AI couldn't interpret the data.</p>`;
+                    analyticalDataPlotsDiv.innerHTML = '';
+                }
+            } catch (error) {
+                console.error("API call error:", error);
+                analyticalInterpretationDiv.innerHTML = `<p class="status-error">An error occurred during AI interpretation.</p>`;
+                analyticalDataPlotsDiv.innerHTML = '';
+            }
+        }
+        
+        function parseTwoColumnData(text) { const lines = text.split('\n').filter(line => line.trim() !== '' && !line.startsWith('#') && !isNaN(parseFloat(line.split(/\s+/)[0]))); const x = [], y = []; lines.forEach(line => { const parts = line.trim().split(/\s+/); if (parts.length >= 2) { x.push(parseFloat(parts[0])); y.push(parseFloat(parts[1])); } }); return { x, y }; }
+        
+        function plotXRDData(datasets, config = {}) {
+            const traces = [];
+            const colors = ['#2563eb', '#ef4444', '#10b981', '#facc15', '#8b5cf6'];
+            datasets.forEach((dataset, index) => {
+                traces.push({ x: dataset.x, y: dataset.y, mode: 'lines', name: dataset.name || `Sample ${index + 1}`, line: { color: colors[index % colors.length], width: 2 }, hoverinfo: 'x+y+name' });
+            });
+            const layout = {
+                title: { text: config.title || 'Analytical Data Plot', font: { family: 'Roboto, sans-serif', size: 20, color: 'var(--text-primary)' } },
+                xaxis: { title: config.x_axis_title || '2-Theta (°)', showgrid: true, gridcolor: 'var(--border-light)', zeroline: false, linecolor: 'var(--border-medium)', linewidth: 2, mirror: true, ticks: 'outside', showspikes: true, spikemode: 'across', spikesnap: 'cursor', spikedash: 'dot', spikecolor: 'var(--text-primary)', spikethickness: 1 },
+                yaxis: { title: config.y_axis_title || 'Intensity (a.u.)', showgrid: true, gridcolor: 'var(--border-light)', zeroline: false, linecolor: 'var(--border-medium)', linewidth: 2, mirror: true, ticks: 'outside' },
+                hovermode: 'x unified',
+                showlegend: true,
+                legend: { bgcolor: 'rgba(255, 255, 255, 0.5)', bordercolor: 'var(--border-light)', borderwidth: 1 },
+                paper_bgcolor: 'var(--bg-section)',
+                plot_bgcolor: 'var(--bg-main)',
+                font: { family: 'Inter, sans-serif', color: 'var(--text-primary)' },
+                responsive: true,
+                margin: { l: 60, r: 30, b: 50, t: 50 }
+            };
+            Plotly.newPlot('analyticalDataPlots', traces, layout);
+        }
+
+        // --- History Functions ---
+        function addHistoryEntry(drugName, smiles) {
+            if (!drugName && !smiles) return;
+            const lastEntry = browseHistory[0];
+            if (lastEntry && lastEntry.smiles === smiles) {
+                return; 
+            }
+            const entry = {
+                name: drugName || 'Unknown',
+                smiles: smiles,
+                timestamp: new Date().toISOString()
+            };
+            browseHistory.unshift(entry);
+            if (browseHistory.length > 50) {
+                browseHistory.pop();
+            }
+            localStorage.setItem('injexSMARTHistory', JSON.stringify(browseHistory));
+            renderBrowseHistory();
+        }
+
+        function renderBrowseHistory() {
+            const historyListDiv = document.getElementById('history-list');
+            if (!historyListDiv) return;
+
+            if (browseHistory.length === 0) {
+                historyListDiv.innerHTML = '<p class="text-slate-500 text-center py-8">No history yet. Analyze a compound to start building your history.</p>';
+                return;
+            }
+
+            historyListDiv.innerHTML = browseHistory.map(entry => {
+                const date = new Date(entry.timestamp);
+                const formattedDate = date.toLocaleString();
+                return `
+                    <div class="history-item flex items-center justify-between p-4 border-b border-slate-200 hover:bg-slate-50 rounded-lg">
+                        <div>
+                            <p class="font-bold text-slate-800">${entry.name}</p>
+                            <p class="text-sm text-slate-600 font-mono">${entry.smiles}</p>
+                            <p class="text-xs text-slate-400 mt-1">${formattedDate}</p>
+                        </div>
+                        <div>
+                            <button class="btn-secondary btn-small" onclick="reloadFromHistory('${entry.smiles}')">Reload</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function reloadFromHistory(smiles) {
+            document.getElementById('smiles').value = smiles;
+            detectDrugProperties();
+            // Switch to the input page
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            const pages = document.querySelectorAll('.page-content');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById('page-input').classList.add('active');
+            sidebarLinks.forEach(link => link.classList.toggle('active', link.dataset.page === 'page-input'));
+        }
+        
+        // --- TOXICOLOGY FUNCTIONS ---
+        function toggleELSimulation() {
+            const panel = document.getElementById("elSimulationOutput");
+            panel.style.display = (panel.style.display === "none" || panel.style.display === "") ? "block" : "none";
+        }
+
+        function toggleNitrosamineSimulation() {
+            const panel = document.getElementById("nitrosamineSimulationOutput");
+            panel.style.display = (panel.style.display === "none" || panel.style.display === "") ? "block" : "none";
+        }
+
+        function showToxicityResult(predictedClass, ld50, overrideText = "") {
+            const ld50Text = ld50.toString().includes('mg/kg') ? ld50 : (ld50 !== "N/A" ? `${ld50} mg/kg` : "N/A");
+            document.getElementById("toxicityPredictionOutput").innerHTML =
+                `<strong>Predicted Class:</strong> ${predictedClass}<br>
+                 <strong>Estimated LD50:</strong> ${ld50Text}`;
+            if (overrideText) {
+                document.getElementById("toxOverrideWarning").innerHTML =
+                    `⚠️ <span>${overrideText}</span>`;
+            } else {
+                document.getElementById("toxOverrideWarning").innerHTML = "<p>No warnings at this time.</p>";
+            }
+        }
+
+        function showElRisk(riskLevel, comment, simulationData) {
+            const color = riskLevel === 'High' ? 'var(--error-color)' : riskLevel === 'Medium' ? 'var(--warning-color)' : 'var(--success-color)';
+            document.getElementById("elRiskOutput").innerHTML =
+                `<strong onclick="toggleELSimulation()">Risk Level: <span style="color:${color};">${riskLevel}</span></strong><br>
+                 ${comment}`;
+            
+            const simPanel = document.getElementById("elSimulationOutput");
+            simPanel.innerHTML = `
+> ---- Risk Calculation Breakdown ----
+> Functional Groups Detected: ${simulationData.functionalGroups}
+> Packaging Assumption: ${simulationData.packagingAssumption}
+> Polarity Index (Est. TPSA): ${simulationData.tpsa}
+> Interaction Score: ${simulationData.interactionScore}
+---------------------------------
+> Justification: ${simulationData.justification}
+            `.trim();
+        }
+
+        function showNitrosamineRisk(score, message, simulationData) {
+            const color = score > 0.7 ? 'var(--error-color)' : score > 0.3 ? 'var(--warning-color)' : 'var(--success-color)';
+            document.getElementById("nitrosamineRiskOutput").innerHTML =
+                `<strong onclick="toggleNitrosamineSimulation()">Risk Score: <span style="color:${color};">${score}</span></strong><br>
+                 ${message}`;
+            
+            const simPanel = document.getElementById("nitrosamineSimulationOutput");
+            simPanel.innerHTML = `
+> ---- Risk Calculation Breakdown ----
+> ${simulationData.calculation}
+
+> ---- Structural Analysis ----
+> Amines Detected: ${simulationData.amines}
+> N-Nitrosation Rule Checks: ${simulationData.rules}
+> Primary Risk Factor: ${simulationData.riskFactor}
+            `.trim();
+        }
+        
+        // --- XRD ANALYSIS TOOL ---
+        let xrdChart;
+        let xrdFileData = [];
+        const xrdColors = ['#2563eb', '#ef4444', '#10b981', '#facc15', '#8b5cf6', '#f97316', '#14b8a6'];
+
+        function initializeXRDTool() {
+            const dropZone = document.getElementById('xrdDropZone');
+            const fileInput = document.getElementById('xrdFileInput');
+            const smoothingSlider = document.getElementById('smoothingSlider');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                handleXRDFileSelect(e.dataTransfer.files);
+            });
+            fileInput.addEventListener('change', (e) => handleXRDFileSelect(e.target.files));
+            smoothingSlider.addEventListener('input', (e) => {
+                document.getElementById('smoothingValue').textContent = e.target.value;
+                xrdUpdateChart();
+            });
+        }
+
+        function handleXRDFileSelect(files) {
+            const fileListDiv = document.getElementById('xrdFileList');
+            fileListDiv.innerHTML = '<h4>Loaded Files:</h4>';
+            const filePromises = [];
+
+            for (const file of files) {
+                if (file.name.endsWith('.xrdml')) {
+                    filePromises.push(parseXRDML(file));
+                    const fileItem = document.createElement('p');
+                    fileItem.textContent = file.name;
+                    fileListDiv.appendChild(fileItem);
+                }
+            }
+            Promise.all(filePromises).then(results => {
+                xrdFileData = results.filter(r => r !== null);
+                xrdUpdateChart();
+            });
+        }
+
+        function parseXRDML(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(e.target.result, "application/xml");
+                    const countsNode = xmlDoc.querySelector('counts');
+                    if (!countsNode) {
+                        alert(`Error: Could not find <counts> in ${file.name}`);
+                        resolve(null);
+                        return;
+                    }
+                    const counts = countsNode.textContent.trim().split(/\s+/).map(Number);
+                    
+                    const startPosition = parseFloat(xmlDoc.querySelector('startPosition').textContent);
+                    const endPosition = parseFloat(xmlDoc.querySelector('endPosition').textContent);
+                    const step = (endPosition - startPosition) / (counts.length - 1);
+                    const twoTheta = Array.from({ length: counts.length }, (_, i) => startPosition + i * step);
+
+                    resolve({ name: file.name, twoTheta, counts, originalCounts: [...counts] });
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        function applySmoothing(data, windowSize) {
+            if (windowSize <= 1) return data;
+            const smoothed = [];
+            const halfWindow = Math.floor(windowSize / 2);
+            for (let i = 0; i < data.length; i++) {
+                const start = Math.max(0, i - halfWindow);
+                const end = Math.min(data.length, i + halfWindow + 1);
+                const windowSlice = data.slice(start, end);
+                const sum = windowSlice.reduce((a, b) => a + b, 0);
+                smoothed.push(sum / windowSlice.length);
+            }
+            return smoothed;
+        }
+
+        function xrdUpdateChart() {
+            const smoothingValue = parseInt(document.getElementById('smoothingSlider').value);
+            const datasets = xrdFileData.map((data, index) => {
+                const smoothedCounts = applySmoothing(data.originalCounts, smoothingValue);
+                data.counts = smoothedCounts; // Update data with smoothed values for CrI calc
+                return {
+                    label: data.name,
+                    data: data.twoTheta.map((t, i) => ({ x: t, y: smoothedCounts[i] })),
+                    borderColor: xrdColors[index % xrdColors.length],
+                    backgroundColor: xrdColors[index % xrdColors.length] + '33',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.1
+                };
+            });
+
+            if (!xrdChart) {
+                const ctx = document.getElementById('xrdChart').getContext('2d');
+                xrdChart = new Chart(ctx, {
+                    type: 'line',
+                    data: { datasets: datasets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                title: { display: true, text: '2θ (degrees)' }
+                            },
+                            y: {
+                                title: { display: true, text: 'Intensity (counts)' }
+                            }
+                        },
+                        plugins: {
+                            zoom: {
+                                zoom: {
+                                    wheel: { enabled: true },
+                                    pinch: { enabled: true },
+                                    mode: 'xy',
+                                },
+                                pan: {
+                                    enabled: true,
+                                    mode: 'xy',
+                                }
+                            },
+                            legend: { position: 'top' },
+                            title: { display: true, text: 'XRD Diffractogram' }
+                        }
+                    }
+                });
+            } else {
+                xrdChart.data.datasets = datasets;
+                xrdChart.update();
+            }
+        }
+
+        function xrdCalculateCrI() {
+            if (xrdFileData.length === 0) {
+                alert("Please upload XRD files first.");
+                return;
+            }
+            const results = xrdFileData.map(data => {
+                const i200_range = data.twoTheta.map((val, idx) => (val >= 22 && val <= 23) ? data.counts[idx] : -1);
+                const i200 = Math.max(...i200_range);
+                const i200_angle = data.twoTheta[i200_range.indexOf(i200)];
+                
+                const iam_range = data.twoTheta.map((val, idx) => (val >= 18 && val <= 19) ? data.counts[idx] : Infinity);
+                const iam = Math.min(...iam_range);
+                const iam_angle = data.twoTheta[iam_range.indexOf(iam)];
+
+                if (i200 <= 0 || iam === Infinity) {
+                    return { name: data.name, cri: 'N/A', i200: 'N/A', iam: 'N/A', error: 'Could not find peaks in the required 2θ ranges.' };
+                }
+
+                const cri = ((i200 - iam) / i200) * 100;
+                return { name: data.name, cri: cri.toFixed(2), i200: i200.toFixed(0), iam: iam.toFixed(0), i200_angle: i200_angle.toFixed(2), iam_angle: iam_angle.toFixed(2) };
+            });
+            generateXRDReport(results);
+        }
+
+        function generateXRDReport(results) {
+            const reportDiv = document.getElementById('xrdReport');
+            const contentDiv = document.getElementById('xrdReportContent');
+            
+            let tableHTML = `
+                <h4>Methodology</h4>
+                <p>The Crystallinity Index (CrI) was calculated using the Segal peak height method, a common technique for estimating the relative crystallinity of cellulosic materials. The calculation is based on the following formula:</p>
+                <p style="text-align:center; margin: 1rem 0;">$\\text{CrI (\\%)} = \\frac{I_{200} - I_{am}}{I_{200}} \\times 100$</p>
+                <p>Where $I_{200}$ is the maximum intensity of the crystalline peak at approximately 2θ = 22.5°, and $I_{am}$ is the minimum intensity of the amorphous trough at approximately 2θ = 18.5°.</p>
+                
+                <h4 class="mt-6">Results</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>$I_{200}$ (counts) at 2θ</th>
+                            <th>$I_{am}$ (counts) at 2θ</th>
+                            <th>Crystallinity Index (CrI %)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            results.forEach(res => {
+                tableHTML += `
+                    <tr>
+                        <td>${res.name}</td>
+                        <td>${res.i200} at ${res.i200_angle}°</td>
+                        <td>${res.iam} at ${res.iam_angle}°</td>
+                        <td><strong>${res.cri}%</strong></td>
+                    </tr>
+                `;
+            });
+            tableHTML += `
+                    </tbody>
+                </table>
+                <h4 class="mt-6">Interpretation</h4>
+                <p>The Crystallinity Index provides a relative measure of the degree of crystalline structure within the material. A higher CrI value generally indicates a more ordered, crystalline material, which can impact properties such as solubility, dissolution rate, and mechanical strength. Changes in CrI between samples can signify structural modifications due to processing or formulation.</p>
+                
+                <h4 class="mt-6">Limitations</h4>
+                <p>The Segal method is a rapid and widely used but empirical method. It provides a relative index rather than an absolute percentage of crystallinity. The results can be affected by factors such as particle size, preferred orientation, and the presence of other crystalline phases. For absolute quantification, more advanced deconvolution methods are recommended.</p>
+            `;
+            
+            contentDiv.innerHTML = tableHTML;
+            reportDiv.style.display = 'block';
+            MathJax.typeset();
+        }
+
+        function xrdExportChart() {
+            if (!xrdChart) {
+                alert("No chart to export.");
+                return;
+            }
+            const link = document.createElement('a');
+            link.href = xrdChart.toBase64Image();
+            link.download = 'injexsmart-xrd-plot.png';
+            link.click();
+        }
+
+        function xrdResetChart() {
+            if (xrdChart) {
+                xrdChart.destroy();
+                xrdChart = null;
+            }
+            xrdFileData = [];
+            document.getElementById('xrdFileList').innerHTML = '';
+            document.getElementById('xrdReport').style.display = 'none';
+        }
+
+    </script>
+
+  <!-- InjexSmart AI Chat (auto-injected) -->
+  <script src="/injex-chat.js"></script>
+</body>
+</html>
